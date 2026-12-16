@@ -83,11 +83,12 @@ footer{padding-top:16px}
    <button class="modecard" disabled><div class="modeicon">👥</div><h2>Group Competition</h2><p>Four participants, a shared paper, synchronized timing, and competition results.</p><span class="note">Coming soon</span></button>
   </div>
  </div>
+ <button id="resumeExam" class="btn gold hidden" style="width:100%;margin-bottom:14px">Resume active examination</button>
  <p class="note">Your examination data is stored in this browser on this device.</p>
 </section>
 
 <section id="setup" class="panel hidden">
-<div class="examtop"><h2>Prepare your examination</h2><button id="backHome" class="btn secondary">Home</button></div>
+<div class="examtop"><h2>Prepare your examination</h2><div class="actions" style="margin-top:0"><button id="backHome" class="btn secondary">Back to home</button><button id="returnExam" class="btn hidden">Return to active examination</button></div></div>
 <label for="examName">Examination name</label><input id="examName" type="text" placeholder="e.g. Grade 12 Physics Past Paper" value="My examination">
 <label for="paperFiles">Upload original paper (PDF or images)</label><input id="paperFiles" type="file" accept=".pdf,image/*" multiple>
 <div id="fileList" class="filelist">No paper selected yet.</div>
@@ -97,7 +98,7 @@ footer{padding-top:16px}
 </section>
 
 <section id="exam" class="hidden">
-<div class="panel"><div class="examtop"><div><strong id="examTitle">Examination</strong><div class="note" id="examMeta"></div></div><span class="status">EXAM IN PROGRESS</span></div>
+<div class="panel"><div class="examtop"><div><strong id="examTitle">Examination</strong><div class="note" id="examMeta"></div></div><div class="actions" style="margin-top:0"><button id="backToSetup" class="btn secondary">Back to setup</button><span class="status">EXAM IN PROGRESS</span></div></div>
 <div class="timer" id="timer">02:00:00</div><div class="progress"><div id="progressBar"></div></div>
 <div class="examtop"><span class="note" id="answeredCount">0 answered</span><span class="note" id="currentLabel">Question 1</span></div></div>
 <div id="expiredAlert" class="alert hidden"><strong>Time is up!</strong>Your answers have been saved. Share your original paper and exact answer list with ChatGPT or Gemini.<button id="shareExpired" class="btn gold" style="width:100%;margin-top:10px">SHARE EXAM NOW</button></div>
@@ -115,7 +116,8 @@ footer{padding-top:16px}
 </section>
 
 <section id="results" class="panel hidden">
-<h2>Examination submitted</h2><div class="resultbig" id="resultAnswered">0 answered</div><p class="note" id="resultSummary"></p>
+<div class="examtop"><h2>Examination submitted</h2><button id="resultsHome" class="btn secondary">Back to home</button></div>
+<div class="resultbig" id="resultAnswered">0 answered</div><p class="note" id="resultSummary"></p>
 <button id="shareAgain" class="btn" style="width:100%">Share paper and answers again</button>
 <div class="grid2" style="margin-top:16px"><div><label for="score">My score (manual entry)</label><input id="score" type="number" min="0" step="any" placeholder="e.g. 82"></div><div><label for="scoreOutOf">Score out of</label><input id="scoreOutOf" type="number" min="1" step="any" placeholder="e.g. 100"></div></div>
 <button id="saveScore" class="btn secondary" style="width:100%;margin-top:12px">Save my score</button><p id="scoreSaved" class="note"></p>
@@ -128,11 +130,75 @@ footer{padding-top:16px}
 const $=id=>document.getElementById(id);
 const DB_NAME='paper-master-db',STORE='papers';
 let db,files=[],state=null,timerHandle=null,currentPaperIndex=0,paperObjectUrl=null,pdfDoc=null,pdfPage=1,pdfScale=1.15,pdfRenderTask=null,pdfLoadToken=0,pdfjsLib=null,pdfLibraryLoading=null;
+const APP_HISTORY_KEY='examAppRoute';
+const SCREEN_IDS=['home','setup','exam','results'];
+let currentScreen='home';
 function openDB(){return new Promise((resolve,reject)=>{const req=indexedDB.open(DB_NAME,1);req.onupgradeneeded=()=>{if(!req.result.objectStoreNames.contains(STORE))req.result.createObjectStore(STORE)};req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error)})}
 function dbPut(key,value){return new Promise((resolve,reject)=>{const tx=db.transaction(STORE,'readwrite');tx.objectStore(STORE).put(value,key);tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error)})}
 function dbGet(key){return new Promise((resolve,reject)=>{const tx=db.transaction(STORE,'readonly');const r=tx.objectStore(STORE).get(key);r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error)})}
 function saveState(){localStorage.setItem('paperMasterState',JSON.stringify(state))}
-function show(id){['home','setup','exam','results'].forEach(x=>$(x).classList.toggle('hidden',x!==id))}
+function historyEntry(screen){return{[APP_HISTORY_KEY]:true,screen}}
+function show(id){
+ currentScreen=id;
+ SCREEN_IDS.forEach(x=>$(x).classList.toggle('hidden',x!==id));
+ const canResume=Boolean(state);
+ $('resumeExam').classList.toggle('hidden',!canResume);
+ $('returnExam').classList.toggle('hidden',!canResume);
+ $('resumeExam').textContent=state?.submitted?'View examination results':'Resume active examination';
+ $('returnExam').textContent=state?.submitted?'View examination results':'Return to active examination';
+}
+function navigateTo(id,{replace=false}={}){
+ if(!SCREEN_IDS.includes(id))return;
+ if(id==='exam'&&!state)id='home';
+ if(id==='exam'&&state?.submitted)id='results';
+ const entry=historyEntry(id);
+ if(replace)history.replaceState(entry,'',location.href);
+ else history.pushState(entry,'',location.href);
+ show(id);
+}
+function initializeNavigation(screen){
+ const currentEntry=history.state;
+ if(currentEntry?.[APP_HISTORY_KEY]&&currentEntry.screen===screen){
+  show(screen);
+  return;
+ }
+ if(screen==='exam'||screen==='results'){
+  history.replaceState(historyEntry(screen==='exam'?'setup':'home'),'',location.href);
+  history.pushState(historyEntry(screen),'',location.href);
+ }else history.replaceState(historyEntry(screen),'',location.href);
+ show(screen);
+}
+function renderResults(summary='Your previous examination was restored.'){
+ $('resultAnswered').textContent=`${answerCount()} / ${state.count} questions answered`;
+ $('resultSummary').textContent=summary;
+}
+function handlePopState(event){
+ let destination=event.state?.[APP_HISTORY_KEY]?event.state.screen:null;
+ if(!SCREEN_IDS.includes(destination)){
+  destination=currentScreen==='exam'?'setup':currentScreen==='setup'?'home':'home';
+  history.replaceState(historyEntry(destination),'',location.href);
+ }
+ if(destination==='exam'&&!state){
+  destination='home';
+  history.replaceState(historyEntry(destination),'',location.href);
+ }
+ if(destination==='results'&&!state){
+  destination='home';
+  history.replaceState(historyEntry(destination),'',location.href);
+ }
+ if(state?.submitted&&destination==='exam'){
+  destination='home';
+  history.replaceState(historyEntry(destination),'',location.href);
+ }
+ show(destination);
+ if(destination==='results'&&state)renderResults();
+ if(destination==='exam'&&state&&!state.submitted){
+  render();
+  renderPaper();
+  if(!timerHandle)startTimer();
+ }
+}
+window.addEventListener('popstate',handlePopState);
 function formatTime(ms){let s=Math.max(0,Math.ceil(ms/1000)),h=Math.floor(s/3600),m=Math.floor((s%3600)/60),sec=s%60;return[h,m,sec].map(x=>String(x).padStart(2,'0')).join(':')}
 function answerCount(){return Object.values(state.answers).filter(Boolean).length}
 function render(){
@@ -212,19 +278,25 @@ async function prepareShare(){
  alert('Your answer list and paper files have been downloaded. Attach them in ChatGPT or Gemini.');
 }
 function downloadBlob(blob,name){const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1500)}
-function expire(){if(state.submitted)return;state.submitted=true;saveState();clearInterval(timerHandle);$('expiredAlert').classList.remove('hidden');$('timer').textContent='00:00:00';$('finishBtn').textContent='Share exam now'}
+function expire(){if(state.submitted)return;state.submitted=true;saveState();clearInterval(timerHandle);$('expiredAlert').classList.remove('hidden');$('timer').textContent='00:00:00';$('finishBtn').textContent='Share exam now';show(currentScreen)}
 function tick(){if(!state||state.submitted)return;const remaining=state.deadline-Date.now();$('timer').textContent=formatTime(remaining);if(remaining<=0)expire()}
 function startTimer(){clearInterval(timerHandle);tick();timerHandle=setInterval(tick,500)}
-$('individualMode').onclick=()=>show('setup');$('backHome').onclick=()=>show('home');
+$('individualMode').onclick=()=>navigateTo('setup');
+$('backHome').onclick=()=>navigateTo('home',{replace:true});
+$('resumeExam').onclick=()=>{if(!state)return;if(state.submitted){renderResults();navigateTo('results')}else{navigateTo('exam');render();renderPaper();if(!timerHandle)startTimer()}};
+$('returnExam').onclick=()=>{if(!state)return;if(state.submitted){renderResults();navigateTo('results')}else{navigateTo('exam');render();renderPaper();if(!timerHandle)startTimer()}};
+$('backToSetup').onclick=()=>navigateTo('setup',{replace:true});
+$('resultsHome').onclick=()=>navigateTo('home',{replace:true});
 $('paperFiles').addEventListener('change',e=>{files=Array.from(e.target.files||[]);$('fileList').textContent=files.length?files.map(f=>`${f.name} (${(f.size/1024/1024).toFixed(1)} MB)`).join(' · '):'No paper selected yet.'});
 $('startBtn').onclick=async()=>{
  const count=Number($('questionCount').value),duration=Number($('duration').value);
+ if(state&&!state.submitted&&!confirm('Starting a new examination will replace your active attempt. Continue?'))return;
  if(!files.length){alert('Please upload your original examination paper first.');return}
  if(!Number.isInteger(count)||count<1||count>300||!Number.isFinite(duration)||duration<1||duration>600){alert('Enter a valid question count and duration.');return}
  try{for(let i=0;i<files.length;i++)await dbPut('file-'+i,{blob:files[i],name:files[i].name,type:files[i].type})}
  catch(e){alert('The paper could not be saved on this device. Try a smaller file or check available storage.');return}
  currentPaperIndex=0;state={name:$('examName').value.trim()||'My examination',count,duration,fileCount:files.length,answers:{},current:1,deadline:Date.now()+duration*60000,submitted:false};
- saveState();$('expiredAlert').classList.add('hidden');show('exam');render();await renderPaper();startTimer();
+ saveState();$('expiredAlert').classList.add('hidden');navigateTo('exam');render();await renderPaper();startTimer();
 };
 $('paperPrev').onclick=()=>{if(currentPaperIndex>0){currentPaperIndex--;renderPaper()}};
 $('paperNext').onclick=()=>{if(state&&currentPaperIndex<state.fileCount-1){currentPaperIndex++;renderPaper()}};
@@ -235,11 +307,11 @@ $('zoomOut').onclick=()=>{if(pdfDoc){pdfScale=Math.max(.55,pdfScale-.15);renderP
 $('prevBtn').onclick=()=>{if(state.current>1){state.current--;saveState();render()}};
 $('nextBtn').onclick=()=>{if(state.current<state.count){state.current++;saveState();render()}};
 $('clearBtn').onclick=()=>{delete state.answers[state.current];saveState();render()};
-$('finishBtn').onclick=async()=>{if(!state.submitted&&!confirm('Finish this examination now?'))return;state.submitted=true;saveState();clearInterval(timerHandle);$('resultAnswered').textContent=`${answerCount()} / ${state.count} questions answered`;$('resultSummary').textContent='Your answer list is ready to share. You can record your score after checking it separately.';show('results');await prepareShare()};
+$('finishBtn').onclick=async()=>{if(!state.submitted&&!confirm('Finish this examination now?'))return;state.submitted=true;saveState();clearInterval(timerHandle);renderResults('Your answer list is ready to share. You can record your score after checking it separately.');navigateTo('results');await prepareShare()};
 $('shareExpired').onclick=prepareShare;$('shareAgain').onclick=prepareShare;
 $('saveScore').onclick=()=>{const score=$('score').value,outof=$('scoreOutOf').value;if(score===''||outof===''||Number(outof)<=0||Number(score)<0||Number(score)>Number(outof)){alert('Enter a valid score and total.');return}localStorage.setItem('paperMasterLastScore',`${score}/${outof}`);$('scoreSaved').textContent=`Saved score: ${score} / ${outof}`};
-$('newExam').onclick=()=>{if(!confirm('Start a new examination? The current attempt will be replaced.'))return;clearInterval(timerHandle);localStorage.removeItem('paperMasterState');state=null;files=[];currentPaperIndex=0;$('paperFiles').value='';$('fileList').textContent='No paper selected yet.';show('home')};
-(async()=>{try{db=await openDB();const saved=localStorage.getItem('paperMasterState');if(saved){state=JSON.parse(saved);currentPaperIndex=0;if(state.submitted){$('resultAnswered').textContent=`${answerCount()} / ${state.count} questions answered`;$('resultSummary').textContent='Previous examination restored.';show('results')}else{show('exam');render();await renderPaper();startTimer()}}else show('home')}catch(e){console.error(e);alert('Local storage could not be initialized in this browser.')}})();
+$('newExam').onclick=()=>{if(!confirm('Start a new examination? The current attempt will be replaced.'))return;clearInterval(timerHandle);timerHandle=null;localStorage.removeItem('paperMasterState');state=null;files=[];currentPaperIndex=0;$('paperFiles').value='';$('fileList').textContent='No paper selected yet.';navigateTo('home',{replace:true})};
+(async()=>{try{db=await openDB();const saved=localStorage.getItem('paperMasterState');if(saved){state=JSON.parse(saved);currentPaperIndex=0;if(state.submitted){renderResults();initializeNavigation('results')}else{initializeNavigation('exam');render();await renderPaper();startTimer()}}else initializeNavigation('home')}catch(e){console.error(e);alert('Local storage could not be initialized in this browser.')}})();
 if('serviceWorker'in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('./service-worker.js',{scope:'./'}).catch(error=>console.error('Offline app setup failed:',error)))}
 </script>
 </body>
