@@ -3,10 +3,17 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#14213d">
+<meta name="theme-color" content="#171b42">
+<meta name="description" content="A personal examination workspace for your paper, answers, and timer.">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
+<link rel="apple-touch-icon" href="./icons/icon-192.png">
 <title>EXAM app</title>
 <style>
-:root{--navy:#14213d;--blue:#2563eb;--gold:#f4b942;--bg:#f3f6fb;--ink:#172033;--muted:#68758a;--line:#dce3ee;--green:#16834a}
+:root{--navy:#171b42;--blue:#7051cf;--purple:#7051cf;--purple-dark:#4e35a0;--gold:#f2bf57;--bg:#f4f3fa;--ink:#20213b;--muted:#6d6c83;--line:#e4e1ef;--green:#16834a}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
 header{background:var(--navy);color:white;padding:17px max(16px,calc((100% - 1050px)/2));display:flex;justify-content:space-between;align-items:center;gap:12px}
 .brand{font-size:22px;font-weight:850;letter-spacing:.3px}.brand span{color:var(--gold)}header small{color:#d6deed}
@@ -30,6 +37,39 @@ input,button{font:inherit}input[type=number],input[type=text],input[type=file]{w
 .pdfcontrols{display:flex;gap:8px;align-items:center;justify-content:center;flex-wrap:wrap;padding:10px 0}.pdfcontrols button{padding:7px 11px}
 footer{text-align:center;color:var(--muted);font-size:12px;padding:10px}
 @media(max-width:600px){main{margin:12px auto}.panel{padding:14px}.grid2,.modegrid{grid-template-columns:1fr}.qgrid{grid-template-columns:repeat(6,minmax(0,1fr))}.timer{font-size:31px}.choices{gap:6px}.choice{padding:12px 5px}.hero{padding:20px}}
+
+body{min-height:100vh;background:radial-gradient(ellipse at 12% 0%,#ece7ff 0,transparent 36%),var(--bg)}
+header{background:linear-gradient(112deg,#151a40 0%,#29245c 60%,#4c358d 100%);box-shadow:0 6px 24px #171b4222}
+.brand{letter-spacing:.7px}.brand span{color:var(--gold)}
+main{padding-bottom:48px}
+.panel{border-color:#e5e0f0;border-radius:18px;box-shadow:0 8px 26px #28204d0c,0 1px 3px #28204d0a}
+h2{color:#28264c}
+input[type=number],input[type=text],input[type=file]{border-color:#dcd8e9;border-radius:11px}
+input:focus-visible,button:focus-visible{outline:3px solid #9a84e8;outline-offset:3px}
+.btn{background:linear-gradient(135deg,#7958dc,#6042bd);box-shadow:0 4px 12px #6042bd26;transition:transform .15s ease,filter .15s ease,box-shadow .15s ease}
+.btn:hover:not(:disabled){filter:brightness(1.05);transform:translateY(-1px);box-shadow:0 7px 16px #6042bd33}
+.btn.secondary{background:#efecf8;color:#393263;box-shadow:none}
+.btn.gold{background:linear-gradient(135deg,#f6cf72,#edb944);color:#322746;box-shadow:0 4px 12px #d69a2926}
+.hero{background:linear-gradient(120deg,#171b42 0%,#302866 58%,#6549b0 100%);border:1px solid #ffffff1a;box-shadow:0 12px 30px #28204d18}
+.hero h1{letter-spacing:-.4px}
+.modecard{border-color:#e4e0ef;box-shadow:0 4px 14px #28204d08;transition:transform .15s ease,border-color .15s ease,box-shadow .15s ease}
+.modecard:not(:disabled):hover{transform:translateY(-2px);border-color:#ad9be4;box-shadow:0 10px 24px #28204d12}
+.modecard:disabled{background:linear-gradient(145deg,#fff,#f8f6fc);opacity:1;color:#696781}
+.modecard:disabled .modeicon{filter:grayscale(.25)}
+.timer{color:var(--purple-dark);font-variant-numeric:tabular-nums}
+.progress{background:#ebe8f4}.progress>div{background:linear-gradient(90deg,#8063dc,#b18add)}
+.qnum.done{background:#f0ecfb;border-color:#cfc2f1;color:#4e35a0}
+.qnum.current{outline-color:var(--purple)}
+.choice.selected{background:#f0ecfb;border-color:var(--purple);color:var(--purple-dark)}
+.alert{border-color:#ead49b;background:#fff9e9}
+.status{background:#f0ecfb;color:#51409a}
+#paperViewer{background:linear-gradient(145deg,#f8f7fc,#efedf7);border:1px solid #e8e4f0}
+#pdfCanvas{border-radius:4px;box-shadow:0 6px 20px #211a4426}
+.filelist{color:#65637e}
+.resultbig{color:var(--purple-dark)}
+footer{padding-top:16px}
+@media(hover:none){.btn:hover:not(:disabled),.modecard:not(:disabled):hover{transform:none}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition:none!important}}
 </style>
 </head>
 <body>
@@ -40,7 +80,7 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:10px}
  <div class="panel"><h2>Choose your examination mode</h2>
   <div class="modegrid">
    <button id="individualMode" class="modecard"><div class="modeicon">📝</div><h2>Individual Examination</h2><p>Upload a paper, set your time, answer questions, save your progress, and share your answers.</p><span class="status">Available now</span></button>
-   <button class="modecard" disabled><div class="modeicon">👥</div><h2>Group Competition</h2><p>Four participants, a shared paper, synchronized timing, and competition results.</p><span class="note">Planned for the next development phase</span></button>
+   <button class="modecard" disabled><div class="modeicon">👥</div><h2>Group Competition</h2><p>Four participants, a shared paper, synchronized timing, and competition results.</p><span class="note">Coming soon</span></button>
   </div>
  </div>
  <p class="note">Your examination data is stored in this browser on this device.</p>
@@ -87,7 +127,7 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:10px}
 <script>
 const $=id=>document.getElementById(id);
 const DB_NAME='paper-master-db',STORE='papers';
-let db,files=[],state=null,timerHandle=null,currentPaperIndex=0,paperObjectUrl=null,pdfDoc=null,pdfPage=1,pdfScale=1.15,pdfRenderTask=null,pdfLoadToken=0;
+let db,files=[],state=null,timerHandle=null,currentPaperIndex=0,paperObjectUrl=null,pdfDoc=null,pdfPage=1,pdfScale=1.15,pdfRenderTask=null,pdfLoadToken=0,pdfjsLib=null,pdfLibraryLoading=null;
 function openDB(){return new Promise((resolve,reject)=>{const req=indexedDB.open(DB_NAME,1);req.onupgradeneeded=()=>{if(!req.result.objectStoreNames.contains(STORE))req.result.createObjectStore(STORE)};req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error)})}
 function dbPut(key,value){return new Promise((resolve,reject)=>{const tx=db.transaction(STORE,'readwrite');tx.objectStore(STORE).put(value,key);tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error)})}
 function dbGet(key){return new Promise((resolve,reject)=>{const tx=db.transaction(STORE,'readonly');const r=tx.objectStore(STORE).get(key);r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error)})}
@@ -105,15 +145,17 @@ function render(){
  $('prevBtn').disabled=current<=1;$('nextBtn').disabled=current>=n;
  $('questionGrid').innerHTML='';for(let i=1;i<=n;i++){const b=document.createElement('button');b.className='qnum'+(state.answers[i]?' done':'')+(i===current?' current':'');b.textContent=i;b.onclick=()=>{state.current=i;saveState();render()};$('questionGrid').appendChild(b)}
 }
-async function loadPdfLibrary(){
- if(window.pdfjsLib)return true;
- if(window.pdfLibraryLoading)return window.pdfLibraryLoading;
- window.pdfLibraryLoading=new Promise(resolve=>{
-  const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js';
-  s.onload=()=>{if(window.pdfjsLib){pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';resolve(true)}else resolve(false)};
-  s.onerror=()=>resolve(false);document.head.appendChild(s);
- });
- return window.pdfLibraryLoading;
+function loadPdfLibrary(){
+ if(pdfjsLib)return Promise.resolve(pdfjsLib);
+ if(!pdfLibraryLoading){
+  pdfLibraryLoading=import('./vendor/pdfjs/build/pdf.min.mjs').then(library=>{
+   library.GlobalWorkerOptions.workerSrc=new URL('./vendor/pdfjs/build/pdf.worker.min.mjs',document.baseURI).href;
+   pdfjsLib=library;return library;
+  }).catch(error=>{
+   console.error('Local PDF.js could not be loaded:',error);pdfLibraryLoading=null;return null;
+  });
+ }
+ return pdfLibraryLoading;
 }
 async function renderPdfPage(){
  if(!pdfDoc)return;
@@ -140,12 +182,19 @@ async function renderPaper(){
  if(isPdf){
   const canvas=document.createElement('canvas');canvas.id='pdfCanvas';viewer.appendChild(canvas);
   const status=document.createElement('p');status.className='note';status.textContent='Loading PDF preview…';viewer.appendChild(status);
-  const libReady=await loadPdfLibrary();if(token!==pdfLoadToken)return;
-  if(libReady){
+  const library=await loadPdfLibrary();if(token!==pdfLoadToken)return;
+  if(library){
    try{
-    pdfDoc=await pdfjsLib.getDocument({url:paperObjectUrl}).promise;if(token!==pdfLoadToken)return;
+    const appAsset=path=>new URL(path,document.baseURI).href;
+    pdfDoc=await library.getDocument({
+     url:paperObjectUrl,
+     cMapUrl:appAsset('./vendor/pdfjs/cmaps/'),
+     cMapPacked:true,
+     standardFontDataUrl:appAsset('./vendor/pdfjs/standard_fonts/'),
+     wasmUrl:appAsset('./vendor/pdfjs/wasm/')
+    }).promise;if(token!==pdfLoadToken)return;
     pdfPage=1;pdfScale=1.15;$('pdfControls').classList.remove('hidden');status.remove();await renderPdfPage();return;
-   }catch(err){console.warn('PDF.js preview failed:',err);pdfDoc=null}
+   }catch(err){console.warn('PDF.js preview failed:',err);pdfDoc=null;$('pdfControls').classList.add('hidden')}
   }
   viewer.innerHTML='<div style="padding:18px;text-align:center"><strong>In-app PDF preview is unavailable.</strong><p class="note">You can still open the original PDF in a separate browser tab or download it.</p></div>';
   const open=document.createElement('a');open.href=paperObjectUrl;open.target='_blank';open.rel='noopener';open.className='btn';open.textContent='Open original PDF';open.style.margin='8px';viewer.appendChild(open);
@@ -191,6 +240,7 @@ $('shareExpired').onclick=prepareShare;$('shareAgain').onclick=prepareShare;
 $('saveScore').onclick=()=>{const score=$('score').value,outof=$('scoreOutOf').value;if(score===''||outof===''||Number(outof)<=0||Number(score)<0||Number(score)>Number(outof)){alert('Enter a valid score and total.');return}localStorage.setItem('paperMasterLastScore',`${score}/${outof}`);$('scoreSaved').textContent=`Saved score: ${score} / ${outof}`};
 $('newExam').onclick=()=>{if(!confirm('Start a new examination? The current attempt will be replaced.'))return;clearInterval(timerHandle);localStorage.removeItem('paperMasterState');state=null;files=[];currentPaperIndex=0;$('paperFiles').value='';$('fileList').textContent='No paper selected yet.';show('home')};
 (async()=>{try{db=await openDB();const saved=localStorage.getItem('paperMasterState');if(saved){state=JSON.parse(saved);currentPaperIndex=0;if(state.submitted){$('resultAnswered').textContent=`${answerCount()} / ${state.count} questions answered`;$('resultSummary').textContent='Previous examination restored.';show('results')}else{show('exam');render();await renderPaper();startTimer()}}else show('home')}catch(e){console.error(e);alert('Local storage could not be initialized in this browser.')}})();
+if('serviceWorker'in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('./service-worker.js',{scope:'./'}).catch(error=>console.error('Offline app setup failed:',error)))}
 </script>
 </body>
 </html>
