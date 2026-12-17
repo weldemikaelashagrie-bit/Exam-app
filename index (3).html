@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#171b42">
+<meta name="description" content="A personal examination workspace for your paper, answers, and timer.">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
+<link rel="apple-touch-icon" href="./icons/icon-192.png">
+<title>EXAM app</title>
+<style>
+:root{--navy:#171b42;--blue:#7051cf;--purple:#7051cf;--purple-dark:#4e35a0;--gold:#f2bf57;--bg:#f4f3fa;--ink:#20213b;--muted:#6d6c83;--line:#e4e1ef;--green:#16834a}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+header{background:var(--navy);color:white;padding:17px max(16px,calc((100% - 1050px)/2));display:flex;justify-content:space-between;align-items:center;gap:12px}
+.brand{font-size:22px;font-weight:850;letter-spacing:.3px}.brand span{color:var(--gold)}header small{color:#d6deed}
+main{max-width:1050px;margin:22px auto;padding:0 14px 40px}.panel{background:white;border:1px solid var(--line);border-radius:16px;padding:18px;margin-bottom:16px;box-shadow:0 3px 12px #14213d0a}
+h1,h2,h3,p{margin-top:0}h2{font-size:19px;margin-bottom:14px}label{display:block;font-weight:650;margin:12px 0 6px}
+input,button{font:inherit}input[type=number],input[type=text],input[type=file]{width:100%;padding:11px;border:1px solid var(--line);border-radius:10px;background:white}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}.btn{border:0;border-radius:10px;padding:12px 16px;font-weight:750;cursor:pointer;background:var(--blue);color:white}.btn.secondary{background:#e9effa;color:var(--navy)}.btn.gold{background:var(--gold);color:#1c2433}.btn:disabled{opacity:.45;cursor:not-allowed}
+.note{font-size:13px;color:var(--muted);line-height:1.5}.hidden{display:none!important}
+.hero{background:linear-gradient(135deg,#14213d,#233d6c);color:white;border-radius:18px;padding:25px;margin-bottom:16px}.hero h1{font-size:27px;margin-bottom:7px}.hero p{color:#d6deed;margin-bottom:0}
+.modegrid{display:grid;grid-template-columns:1fr 1fr;gap:14px}.modecard{border:1px solid var(--line);background:white;border-radius:16px;padding:20px;text-align:left;min-height:170px}.modecard h2{margin:10px 0 7px}.modecard p{color:var(--muted);line-height:1.5}.modeicon{font-size:27px}.modecard:disabled{opacity:.72;cursor:not-allowed}
+.timer{font-size:36px;font-weight:850;letter-spacing:1px;text-align:center;color:var(--green);font-variant-numeric:tabular-nums}
+.examtop{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}.progress{height:8px;background:#e8edf5;border-radius:20px;overflow:hidden;margin:12px 0}.progress>div{height:100%;background:var(--blue);width:0}
+.qgrid{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:7px;margin-top:12px}.qnum{padding:9px 2px;border:1px solid var(--line);border-radius:8px;background:white;color:var(--ink);cursor:pointer}.qnum.done{background:#e8f6ee;border-color:#a9ddbd}.qnum.current{outline:2px solid var(--blue);outline-offset:1px}
+.choices{display:grid;grid-template-columns:repeat(4,1fr);gap:9px;margin:16px 0}.choice{border:1px solid var(--line);background:white;border-radius:10px;padding:13px;font-weight:800;cursor:pointer}.choice.selected{background:#eaf1ff;border:2px solid var(--blue);color:var(--blue);padding:12px}
+.actions{display:flex;gap:9px;flex-wrap:wrap;justify-content:space-between;margin-top:16px}.actions>div{display:flex;gap:8px;flex-wrap:wrap}
+.alert{border:1px solid #f1c86b;background:#fff8e6;border-radius:12px;padding:14px;margin-bottom:14px}.alert strong{display:block;margin-bottom:4px}
+.status{display:inline-block;padding:5px 9px;border-radius:30px;background:#e8f6ee;color:#146b3d;font-size:12px;font-weight:750}
+.filelist{font-size:13px;color:var(--muted);margin-top:8px;overflow-wrap:anywhere}.resultbig{font-size:28px;font-weight:850;color:var(--navy)}
+#paperViewer{margin-top:12px;min-height:260px;background:#f3f6fb;border-radius:10px;overflow:auto;display:flex;align-items:center;justify-content:center;padding:8px}
+#pdfCanvas{max-width:100%;height:auto;background:white;box-shadow:0 2px 12px #14213d22}
+.pdfcontrols{display:flex;gap:8px;align-items:center;justify-content:center;flex-wrap:wrap;padding:10px 0}.pdfcontrols button{padding:7px 11px}
+footer{text-align:center;color:var(--muted);font-size:12px;padding:10px}
+@media(max-width:600px){main{margin:12px auto}.panel{padding:14px}.grid2,.modegrid{grid-template-columns:1fr}.qgrid{grid-template-columns:repeat(6,minmax(0,1fr))}.timer{font-size:31px}.choices{gap:6px}.choice{padding:12px 5px}.hero{padding:20px}}
+
+body{min-height:100vh;background:radial-gradient(ellipse at 12% 0%,#ece7ff 0,transparent 36%),var(--bg)}
+header{background:linear-gradient(112deg,#151a40 0%,#29245c 60%,#4c358d 100%);box-shadow:0 6px 24px #171b4222}
+.brand{letter-spacing:.7px}.brand span{color:var(--gold)}
+main{padding-bottom:48px}
+.panel{border-color:#e5e0f0;border-radius:18px;box-shadow:0 8px 26px #28204d0c,0 1px 3px #28204d0a}
+h2{color:#28264c}
+input[type=number],input[type=text],input[type=file]{border-color:#dcd8e9;border-radius:11px}
+input:focus-visible,button:focus-visible{outline:3px solid #9a84e8;outline-offset:3px}
+.btn{background:linear-gradient(135deg,#7958dc,#6042bd);box-shadow:0 4px 12px #6042bd26;transition:transform .15s ease,filter .15s ease,box-shadow .15s ease}
+.btn:hover:not(:disabled){filter:brightness(1.05);transform:translateY(-1px);box-shadow:0 7px 16px #6042bd33}
+.btn.secondary{background:#efecf8;color:#393263;box-shadow:none}
+.btn.gold{background:linear-gradient(135deg,#f6cf72,#edb944);color:#322746;box-shadow:0 4px 12px #d69a2926}
+.hero{background:linear-gradient(120deg,#171b42 0%,#302866 58%,#6549b0 100%);border:1px solid #ffffff1a;box-shadow:0 12px 30px #28204d18}
+.hero h1{letter-spacing:-.4px}
+.modecard{border-color:#e4e0ef;box-shadow:0 4px 14px #28204d08;transition:transform .15s ease,border-color .15s ease,box-shadow .15s ease}
+.modecard:not(:disabled):hover{transform:translateY(-2px);border-color:#ad9be4;box-shadow:0 10px 24px #28204d12}
+.modecard:disabled{background:linear-gradient(145deg,#fff,#f8f6fc);opacity:1;color:#696781}
+.modecard:disabled .modeicon{filter:grayscale(.25)}
+.timer{color:var(--purple-dark);font-variant-numeric:tabular-nums}
+.progress{background:#ebe8f4}.progress>div{background:linear-gradient(90deg,#8063dc,#b18add)}
+.qnum.done{background:#f0ecfb;border-color:#cfc2f1;color:#4e35a0}
+.qnum.current{outline-color:var(--purple)}
+.choice.selected{background:#f0ecfb;border-color:var(--purple);color:var(--purple-dark)}
+.alert{border-color:#ead49b;background:#fff9e9}
+.status{background:#f0ecfb;color:#51409a}
+#paperViewer{background:linear-gradient(145deg,#f8f7fc,#efedf7);border:1px solid #e8e4f0}
+#pdfCanvas{border-radius:4px;box-shadow:0 6px 20px #211a4426}
+.filelist{color:#65637e}
+.resultbig{color:var(--purple-dark)}
+footer{padding-top:16px}
+@media(hover:none){.btn:hover:not(:disabled),.modecard:not(:disabled):hover{transform:none}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition:none!important}}
+
+/* EXAM app usability update */
+.exam-timer-dock{position:sticky;top:0;z-index:30;margin:0 0 12px;padding:10px 14px;background:rgba(255,255,255,.97);border:1px solid #ded8ef;border-radius:14px;box-shadow:0 5px 18px #211a4418;backdrop-filter:blur(10px)}
+.exam-timer-dock .timer{font-size:30px;line-height:1.2}
+#paperViewer{display:block;min-height:220px;max-height:72vh;overflow:auto;overscroll-behavior:contain;padding:10px}
+.pdf-page{margin:0 auto 14px;background:#fff;box-shadow:0 4px 16px #211a4420;max-width:100%;width:max-content}
+.pdf-page canvas{display:block;max-width:100%;height:auto}
+.pdf-page-placeholder{display:flex;align-items:center;justify-content:center;color:#777;font-size:13px;background:#fff}
+.pdfcontrols{position:sticky;bottom:0;z-index:5;background:rgba(248,247,252,.96);border-top:1px solid #e5e0ef}
+.pdfcontrols button{min-width:42px}
+#questionNavigator{margin-top:0}
+#questionNavigator>summary{cursor:pointer;font-weight:750;color:#302866;padding:4px 0}
+#questionNavigator[open]>summary{margin-bottom:10px}
+.qgrid{padding-bottom:4px}
+@media(max-width:600px){.exam-timer-dock{top:0;margin-left:-2px;margin-right:-2px;padding:8px 10px}.exam-timer-dock .timer{font-size:27px}#paperViewer{max-height:65vh}.qgrid{grid-template-columns:repeat(6,minmax(0,1fr))}}
+</style>
+</head>
+<body>
+<header><div class="brand">EXAM <span>app</span></div><small>Personal examination workspace</small></header>
+<main>
+<section id="home">
+ <div class="hero"><h1>Prepare. Focus. Finish.</h1><p>Use your original examination paper, record your answers, and manage your time in one place.</p></div>
+ <div class="panel"><h2>Choose your examination mode</h2>
+  <div class="modegrid">
+   <button id="individualMode" class="modecard"><div class="modeicon">📝</div><h2>Individual Examination</h2><p>Upload a paper, set your time, answer questions, save your progress, and share your answers.</p><span class="status">Available now</span></button>
+   <button class="modecard" disabled><div class="modeicon">👥</div><h2>Group Competition</h2><p>Four participants, a shared paper, synchronized timing, and competition results.</p><span class="note">Coming soon</span></button>
+  </div>
+ </div>
+ <button id="resumeExam" class="btn gold hidden" style="width:100%;margin-bottom:14px">Resume active examination</button>
+ <p class="note">Your examination data is stored in this browser on this device.</p>
+</section>
+
+<section id="setup" class="panel hidden">
+<div class="examtop"><h2>Prepare your examination</h2><div class="actions" style="margin-top:0"><button id="backHome" class="btn secondary">Back to home</button><button id="returnExam" class="btn hidden">Return to active examination</button></div></div>
+<label for="examName">Examination name</label><input id="examName" type="text" placeholder="e.g. Grade 12 Physics Past Paper" value="My examination">
+<label for="paperFiles">Upload original paper (PDF or images)</label><input id="paperFiles" type="file" accept=".pdf,image/*" multiple>
+<div id="fileList" class="filelist">No paper selected yet.</div>
+<div class="grid2"><div><label for="questionCount">Number of questions</label><input id="questionCount" type="number" min="1" max="300" value="100"></div><div><label for="duration">Duration (minutes)</label><input id="duration" type="number" min="1" max="600" value="120"></div></div>
+<p class="note" style="margin-top:12px">Your paper remains an original file. Read it and solve it yourself; use EXAM app to record your choices and manage time.</p>
+<button id="startBtn" class="btn" style="width:100%">Start examination</button>
+</section>
+
+<section id="exam" class="hidden">
+<div class="panel"><div class="examtop"><div><strong id="examTitle">Examination</strong><div class="note" id="examMeta"></div></div><div class="actions" style="margin-top:0"><button id="backToSetup" class="btn secondary">Back to setup</button><span class="status">EXAM IN PROGRESS</span></div></div>
+<div class="exam-timer-dock"><div class="timer" id="timer">02:00:00</div><div class="progress"><div id="progressBar"></div></div></div>
+<div class="examtop"><span class="note" id="answeredCount">0 answered</span><span class="note" id="currentLabel">Question 1</span></div></div>
+<div id="expiredAlert" class="alert hidden"><strong>Time is up!</strong>Your answers have been saved. Share your original paper and exact answer list with ChatGPT or Gemini.<button id="shareExpired" class="btn gold" style="width:100%;margin-top:10px">SHARE EXAM NOW</button></div>
+<div class="panel"><div class="examtop"><h2 style="margin:0">Original examination paper</h2><span class="note" id="paperFileLabel"></span></div>
+<div id="paperViewer">Your paper preview will appear here.</div>
+<div id="pdfControls" class="pdfcontrols hidden">
+<button id="pdfPrev" class="btn secondary">Previous page</button><span id="pdfPageLabel" class="note">Page 1</span><button id="pdfNext" class="btn secondary">Next page</button>
+<button id="zoomOut" class="btn secondary" aria-label="Zoom out">−</button><button id="zoomIn" class="btn secondary" aria-label="Zoom in">+</button><button id="fitWidth" class="btn secondary">Fit width</button>
+</div>
+<div class="actions"><div><button id="paperPrev" class="btn secondary">Previous file</button><button id="paperNext" class="btn secondary">Next file</button></div><span class="note" id="paperFileCount"></span></div>
+</div>
+<div class="panel"><h2 id="questionHeading">Question 1</h2><p class="note">Choose the answer you marked on your physical paper.</p><div class="choices" id="choices"></div>
+<div class="actions"><div><button id="prevBtn" class="btn secondary">Previous</button><button id="nextBtn" class="btn secondary">Next</button></div><button id="clearBtn" class="btn secondary">Clear answer</button></div></div>
+<div class="panel"><details id="questionNavigator"><summary>Question navigator · Green = answered</summary><div id="questionGrid" class="qgrid"></div></details><div class="actions"><button id="finishBtn" class="btn gold">Finish and share</button></div></div>
+</section>
+
+<section id="results" class="panel hidden">
+<div class="examtop"><h2>Examination submitted</h2><button id="resultsHome" class="btn secondary">Back to home</button></div>
+<div class="resultbig" id="resultAnswered">0 answered</div><p class="note" id="resultSummary"></p>
+<button id="shareAgain" class="btn" style="width:100%">Share paper and answers again</button>
+<div class="grid2" style="margin-top:16px"><div><label for="score">My score (manual entry)</label><input id="score" type="number" min="0" step="any" placeholder="e.g. 82"></div><div><label for="scoreOutOf">Score out of</label><input id="scoreOutOf" type="number" min="1" step="any" placeholder="e.g. 100"></div></div>
+<button id="saveScore" class="btn secondary" style="width:100%;margin-top:12px">Save my score</button><p id="scoreSaved" class="note"></p>
+<button id="newExam" class="btn secondary" style="width:100%;margin-top:10px">Start a new examination</button>
+</section>
+<footer>EXAM app · Your answer choices are saved directly from your selections.</footer>
+</main>
+
+<script>
+const $=id=>document.getElementById(id);
+const DB_NAME='paper-master-db',STORE='papers';
+let db,files=[],state=null,timerHandle=null,currentPaperIndex=0,paperObjectUrl=null,pdfDoc=null,pdfPage=1,pdfScale=1.15,pdfRenderTask=null,pdfLoadToken=0,pdfjsLib=null,pdfLibraryLoading=null,pdfPageObserver=null;
+const APP_HISTORY_KEY='examAppRoute';
+const SCREEN_IDS=['home','setup','exam','results'];
+let currentScreen='home';
+function openDB(){return new Promise((resolve,reject)=>{const req=indexedDB.open(DB_NAME,1);req.onupgradeneeded=()=>{if(!req.result.objectStoreNames.contains(STORE))req.result.createObjectStore(STORE)};req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error)})}
+function dbPut(key,value){return new Promise((resolve,reject)=>{const tx=db.transaction(STORE,'readwrite');tx.objectStore(STORE).put(value,key);tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error)})}
+function dbGet(key){return new Promise((resolve,reject)=>{const tx=db.transaction(STORE,'readonly');const r=tx.objectStore(STORE).get(key);r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error)})}
+function saveState(){localStorage.setItem('paperMasterState',JSON.stringify(state))}
+function historyEntry(screen){return{[APP_HISTORY_KEY]:true,screen}}
+function show(id){
+ currentScreen=id;
+ SCREEN_IDS.forEach(x=>$(x).classList.toggle('hidden',x!==id));
+ const canResume=Boolean(state);
+ $('resumeExam').classList.toggle('hidden',!canResume);
+ $('returnExam').classList.toggle('hidden',!canResume);
+ $('resumeExam').textContent=state?.submitted?'View examination results':'Resume active examination';
+ $('returnExam').textContent=state?.submitted?'View examination results':'Return to active examination';
+}
+function navigateTo(id,{replace=false}={}){
+ if(!SCREEN_IDS.includes(id))return;
+ if(id==='exam'&&!state)id='home';
+ if(id==='exam'&&state?.submitted)id='results';
+ const entry=historyEntry(id);
+ if(replace)history.replaceState(entry,'',location.href);
+ else history.pushState(entry,'',location.href);
+ show(id);
+}
+function initializeNavigation(screen){
+ const currentEntry=history.state;
+ if(currentEntry?.[APP_HISTORY_KEY]&&currentEntry.screen===screen){
+  show(screen);
+  return;
+ }
+ if(screen==='exam'||screen==='results'){
+  history.replaceState(historyEntry(screen==='exam'?'setup':'home'),'',location.href);
+  history.pushState(historyEntry(screen),'',location.href);
+ }else history.replaceState(historyEntry(screen),'',location.href);
+ show(screen);
+}
+function renderResults(summary='Your previous examination was restored.'){
+ $('resultAnswered').textContent=`${answerCount()} / ${state.count} questions answered`;
+ $('resultSummary').textContent=summary;
+}
+function handlePopState(event){
+ let destination=event.state?.[APP_HISTORY_KEY]?event.state.screen:null;
+ if(!SCREEN_IDS.includes(destination)){
+  destination=currentScreen==='exam'?'setup':currentScreen==='setup'?'home':'home';
+  history.replaceState(historyEntry(destination),'',location.href);
+ }
+ if(destination==='exam'&&!state){
+  destination='home';
+  history.replaceState(historyEntry(destination),'',location.href);
+ }
+ if(destination==='results'&&!state){
+  destination='home';
+  history.replaceState(historyEntry(destination),'',location.href);
+ }
+ if(state?.submitted&&destination==='exam'){
+  destination='home';
+  history.replaceState(historyEntry(destination),'',location.href);
+ }
+ show(destination);
+ if(destination==='results'&&state)renderResults();
+ if(destination==='exam'&&state&&!state.submitted){
+  render();
+  renderPaper();
+  if(!timerHandle)startTimer();
+ }
+}
+window.addEventListener('popstate',handlePopState);
+function formatTime(ms){let s=Math.max(0,Math.ceil(ms/1000)),h=Math.floor(s/3600),m=Math.floor((s%3600)/60),sec=s%60;return[h,m,sec].map(x=>String(x).padStart(2,'0')).join(':')}
+function answerCount(){return Object.values(state.answers).filter(Boolean).length}
+function render(){
+ const n=state.count,current=state.current;
+ $('examTitle').textContent=state.name;$('examMeta').textContent=`${n} questions · ${state.duration} minutes`;
+ $('timer').textContent=formatTime(state.deadline-Date.now());$('answeredCount').textContent=`${answerCount()} of ${n} answered`;
+ $('currentLabel').textContent=`Question ${current} of ${n}`;$('questionHeading').textContent=`Question ${current}`;
+ $('progressBar').style.width=(answerCount()/n*100)+'%';$('choices').innerHTML='';
+ ['A','B','C','D','E'].forEach(letter=>{if(letter==='E'&&!state.useE)return;const b=document.createElement('button');b.className='choice'+(state.answers[current]===letter?' selected':'');b.textContent=letter;b.onclick=()=>{state.answers[current]=letter;saveState();render()};$('choices').appendChild(b)});
+ $('prevBtn').disabled=current<=1;$('nextBtn').disabled=current>=n;
+ $('questionGrid').innerHTML='';for(let i=1;i<=n;i++){const b=document.createElement('button');b.className='qnum'+(state.answers[i]?' done':'')+(i===current?' current':'');b.textContent=i;b.onclick=()=>{state.current=i;saveState();render()};$('questionGrid').appendChild(b)}
+}
+function loadPdfLibrary(){
+ if(pdfjsLib)return Promise.resolve(pdfjsLib);
+ if(!pdfLibraryLoading){
+  pdfLibraryLoading=import('./vendor/pdfjs/build/pdf.min.mjs').then(library=>{
+   library.GlobalWorkerOptions.workerSrc=new URL('./vendor/pdfjs/build/pdf.worker.min.mjs',document.baseURI).href;
+   pdfjsLib=library;return library;
+  }).catch(error=>{
+   console.error('Local PDF.js could not be loaded:',error);pdfLibraryLoading=null;return null;
+  });
+ }
+ return pdfLibraryLoading;
+}
+async function renderPdfPage(){
+ if(!pdfDoc)return;
+ const page=await pdfDoc.getPage(pdfPage);
+ const target=$('pdf-page-'+pdfPage);
+ if(target)target.scrollIntoView({behavior:'smooth',block:'start'});
+ $('pdfPageLabel').textContent=`Page ${pdfPage} of ${pdfDoc.numPages}`;
+ $('pdfPrev').disabled=pdfPage<=1;$('pdfNext').disabled=pdfPage>=pdfDoc.numPages;
+}
+async function renderPdfCanvas(pageNumber,container){
+ if(!pdfDoc||!container||container.dataset.rendered==='yes')return;
+ const token=pdfLoadToken,page=await pdfDoc.getPage(pageNumber);
+ if(token!==pdfLoadToken||!container.isConnected)return;
+ const viewport=page.getViewport({scale:pdfScale});
+ const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d',{alpha:false});
+ canvas.width=Math.floor(viewport.width);canvas.height=Math.floor(viewport.height);
+ canvas.style.width='100%';canvas.style.height='auto';
+ container.innerHTML='';container.appendChild(canvas);container.dataset.rendered='yes';
+ try{await page.render({canvasContext:ctx,viewport}).promise}
+ catch(error){if(error.name!=='RenderingCancelledException')console.warn('PDF page render failed:',error)}
+}
+function buildPdfPages(){
+ const viewer=$('paperViewer');viewer.innerHTML='';
+ if(pdfPageObserver)pdfPageObserver.disconnect();
+ pdfPageObserver=new IntersectionObserver(entries=>{
+  for(const entry of entries)if(entry.isIntersecting){
+   const box=entry.target;renderPdfCanvas(Number(box.dataset.page),box);
+  }
+ },{root:viewer,rootMargin:'700px 0px'});
+ for(let number=1;number<=pdfDoc.numPages;number++){
+  const box=document.createElement('div');box.className='pdf-page';box.id='pdf-page-'+number;box.dataset.page=number;
+  box.style.width='100%';box.style.maxWidth='900px';
+  const placeholder=document.createElement('div');placeholder.className='pdf-page-placeholder';placeholder.textContent='Loading page '+number+'…';placeholder.style.height='420px';
+  box.appendChild(placeholder);viewer.appendChild(box);pdfPageObserver.observe(box);
+ }
+ pdfPage=1;renderPdfPage();
+}
+async function changePdfScale(delta){
+ if(!pdfDoc)return;
+ pdfScale=Math.max(.55,Math.min(2.5,pdfScale+delta));
+ const viewer=$('paperViewer');
+ for(const box of viewer.querySelectorAll('.pdf-page')){
+  box.dataset.rendered='';box.innerHTML='<div class="pdf-page-placeholder" style="height:420px">Updating page…</div>';
+  if(pdfPageObserver)pdfPageObserver.observe(box);
+ }
+ const visible=viewer.querySelectorAll('.pdf-page');
+ for(const box of visible){
+  const rect=box.getBoundingClientRect(),vrect=viewer.getBoundingClientRect();
+  if(rect.bottom>=vrect.top-500&&rect.top<=vrect.bottom+500)await renderPdfCanvas(Number(box.dataset.page),box);
+ }
+}
+async function fitPdfWidth(){
+ if(!pdfDoc)return;
+ const page=await pdfDoc.getPage(pdfPage),base=page.getViewport({scale:1});
+ const available=Math.max(240,$('paperViewer').clientWidth-24);
+ pdfScale=Math.max(.55,Math.min(2.5,available/base.width));
+ await changePdfScale(0);
+}
+async function renderPaper(){
+ if(!state)return;
+ const token=++pdfLoadToken,record=await dbGet('file-'+currentPaperIndex),viewer=$('paperViewer');
+ if(token!==pdfLoadToken)return;
+ if(paperObjectUrl)URL.revokeObjectURL(paperObjectUrl);
+ paperObjectUrl=null;pdfDoc=null;viewer.innerHTML='';$('pdfControls').classList.add('hidden');
+ if(!record){viewer.textContent='No paper file available.';return}
+ paperObjectUrl=URL.createObjectURL(record.blob);
+ $('paperFileLabel').textContent=record.name;$('paperFileCount').textContent=`${currentPaperIndex+1} / ${state.fileCount}`;
+ const isPdf=record.type==='application/pdf'||record.name.toLowerCase().endsWith('.pdf');
+ if(isPdf){
+  const status=document.createElement('p');status.className='note';status.textContent='Loading PDF preview…';viewer.appendChild(status);
+  const library=await loadPdfLibrary();if(token!==pdfLoadToken)return;
+  if(library){
+   try{
+    const appAsset=path=>new URL(path,document.baseURI).href;
+    pdfDoc=await library.getDocument({
+     url:paperObjectUrl,
+     cMapUrl:appAsset('./vendor/pdfjs/cmaps/'),
+     cMapPacked:true,
+     standardFontDataUrl:appAsset('./vendor/pdfjs/standard_fonts/'),
+     wasmUrl:appAsset('./vendor/pdfjs/wasm/')
+    }).promise;if(token!==pdfLoadToken)return;
+    pdfPage=1;pdfScale=1.0;$('pdfControls').classList.remove('hidden');status.remove();buildPdfPages();return;
+   }catch(err){console.warn('PDF.js preview failed:',err);pdfDoc=null;$('pdfControls').classList.add('hidden')}
+  }
+  viewer.innerHTML='<div style="padding:18px;text-align:center"><strong>In-app PDF preview is unavailable.</strong><p class="note">You can still open the original PDF in a separate browser tab or download it.</p></div>';
+  const open=document.createElement('a');open.href=paperObjectUrl;open.target='_blank';open.rel='noopener';open.className='btn';open.textContent='Open original PDF';open.style.margin='8px';viewer.appendChild(open);
+  const download=document.createElement('a');download.href=paperObjectUrl;download.download=record.name;download.className='btn secondary';download.textContent='Download PDF';download.style.margin='8px';viewer.appendChild(download);
+ }else if(record.type.startsWith('image/')){
+  const img=document.createElement('img');img.src=paperObjectUrl;img.alt='Examination page';img.style='max-width:100%;max-height:70vh;object-fit:contain';viewer.appendChild(img);
+ }else viewer.textContent='Preview is not available for this file type. You can still share the original file.';
+}
+async function prepareShare(){
+ const answerText=`${state.name}\n\nMy selected answers:\n`+Array.from({length:state.count},(_,i)=>`${i+1}. ${state.answers[i+1]||'Unanswered'}`).join('\n')+`\n\nAnswered: ${answerCount()} / ${state.count}`;
+ const filesToShare=[];for(let i=0;i<state.fileCount;i++){const f=await dbGet('file-'+i);if(f)filesToShare.push(new File([f.blob],f.name,{type:f.type||'application/octet-stream'}))}
+ const answerFile=new File([answerText],'exam-app-answers.txt',{type:'text/plain'});
+ if(navigator.share){try{const payload={title:state.name,text:answerText,files:[...filesToShare,answerFile]};if(!navigator.canShare||navigator.canShare({files:payload.files})){await navigator.share(payload);return}await navigator.share({title:state.name,text:answerText});alert('Your answers were shared. If the paper was not attached, attach the original paper separately.');return}catch(e){if(e.name==='AbortError')return;console.error(e)}}
+ downloadBlob(new Blob([answerText],{type:'text/plain'}),'exam-app-answers.txt');for(const f of filesToShare)downloadBlob(f,f.name);
+ alert('Your answer list and paper files have been downloaded. Attach them in ChatGPT or Gemini.');
+}
+function downloadBlob(blob,name){const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1500)}
+function expire(){if(state.submitted)return;state.submitted=true;saveState();clearInterval(timerHandle);$('expiredAlert').classList.remove('hidden');$('timer').textContent='00:00:00';$('finishBtn').textContent='Share exam now';show(currentScreen)}
+function tick(){if(!state||state.submitted)return;const remaining=state.deadline-Date.now();$('timer').textContent=formatTime(remaining);if(remaining<=0)expire()}
+function startTimer(){clearInterval(timerHandle);tick();timerHandle=setInterval(tick,500)}
+$('individualMode').onclick=()=>navigateTo('setup');
+$('backHome').onclick=()=>navigateTo('home',{replace:true});
+$('resumeExam').onclick=()=>{if(!state)return;if(state.submitted){renderResults();navigateTo('results')}else{navigateTo('exam');render();renderPaper();if(!timerHandle)startTimer()}};
+$('returnExam').onclick=()=>{if(!state)return;if(state.submitted){renderResults();navigateTo('results')}else{navigateTo('exam');render();renderPaper();if(!timerHandle)startTimer()}};
+$('backToSetup').onclick=()=>navigateTo('setup',{replace:true});
+$('resultsHome').onclick=()=>navigateTo('home',{replace:true});
+$('paperFiles').addEventListener('change',e=>{files=Array.from(e.target.files||[]);$('fileList').textContent=files.length?files.map(f=>`${f.name} (${(f.size/1024/1024).toFixed(1)} MB)`).join(' · '):'No paper selected yet.'});
+$('startBtn').onclick=async()=>{
+ const count=Number($('questionCount').value),duration=Number($('duration').value);
+ if(state&&!state.submitted&&!confirm('Starting a new examination will replace your active attempt. Continue?'))return;
+ if(!files.length){alert('Please upload your original examination paper first.');return}
+ if(!Number.isInteger(count)||count<1||count>300||!Number.isFinite(duration)||duration<1||duration>600){alert('Enter a valid question count and duration.');return}
+ try{for(let i=0;i<files.length;i++)await dbPut('file-'+i,{blob:files[i],name:files[i].name,type:files[i].type})}
+ catch(e){alert('The paper could not be saved on this device. Try a smaller file or check available storage.');return}
+ currentPaperIndex=0;state={name:$('examName').value.trim()||'My examination',count,duration,fileCount:files.length,answers:{},current:1,deadline:Date.now()+duration*60000,submitted:false};
+ saveState();$('expiredAlert').classList.add('hidden');navigateTo('exam');render();await renderPaper();startTimer();
+};
+$('paperPrev').onclick=()=>{if(currentPaperIndex>0){currentPaperIndex--;renderPaper()}};
+$('paperNext').onclick=()=>{if(state&&currentPaperIndex<state.fileCount-1){currentPaperIndex++;renderPaper()}};
+$('pdfPrev').onclick=()=>{if(pdfDoc&&pdfPage>1){pdfPage--;renderPdfPage()}};
+$('pdfNext').onclick=()=>{if(pdfDoc&&pdfPage<pdfDoc.numPages){pdfPage++;renderPdfPage()}};
+$('zoomIn').onclick=()=>changePdfScale(.15);
+$('zoomOut').onclick=()=>changePdfScale(-.15);
+$('fitWidth').onclick=fitPdfWidth;
+$('prevBtn').onclick=()=>{if(state.current>1){state.current--;saveState();render()}};
+$('nextBtn').onclick=()=>{if(state.current<state.count){state.current++;saveState();render()}};
+$('clearBtn').onclick=()=>{delete state.answers[state.current];saveState();render()};
+$('finishBtn').onclick=async()=>{if(!state.submitted&&!confirm('Finish this examination now?'))return;state.submitted=true;saveState();clearInterval(timerHandle);renderResults('Your answer list is ready to share. You can record your score after checking it separately.');navigateTo('results');await prepareShare()};
+$('shareExpired').onclick=prepareShare;$('shareAgain').onclick=prepareShare;
+$('saveScore').onclick=()=>{const score=$('score').value,outof=$('scoreOutOf').value;if(score===''||outof===''||Number(outof)<=0||Number(score)<0||Number(score)>Number(outof)){alert('Enter a valid score and total.');return}localStorage.setItem('paperMasterLastScore',`${score}/${outof}`);$('scoreSaved').textContent=`Saved score: ${score} / ${outof}`};
+$('newExam').onclick=()=>{if(!confirm('Start a new examination? The current attempt will be replaced.'))return;clearInterval(timerHandle);timerHandle=null;localStorage.removeItem('paperMasterState');state=null;files=[];currentPaperIndex=0;$('paperFiles').value='';$('fileList').textContent='No paper selected yet.';navigateTo('home',{replace:true})};
+(async()=>{try{db=await openDB();const saved=localStorage.getItem('paperMasterState');if(saved){state=JSON.parse(saved);currentPaperIndex=0;if(state.submitted){renderResults();initializeNavigation('results')}else{initializeNavigation('exam');render();await renderPaper();startTimer()}}else initializeNavigation('home')}catch(e){console.error(e);alert('Local storage could not be initialized in this browser.')}})();
+if('serviceWorker'in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('./service-worker.js',{scope:'./'}).catch(error=>console.error('Offline app setup failed:',error)))}
+</script>
+</body>
+</html>
