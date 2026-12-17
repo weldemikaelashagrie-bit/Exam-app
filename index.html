@@ -75,8 +75,8 @@ footer{padding-top:16px}
 .exam-timer-dock{position:sticky;top:0;z-index:30;margin:0 0 12px;padding:10px 14px;background:rgba(255,255,255,.97);border:1px solid #ded8ef;border-radius:14px;box-shadow:0 5px 18px #211a4418;backdrop-filter:blur(10px)}
 .exam-timer-dock .timer{font-size:30px;line-height:1.2}
 #paperViewer{display:block;min-height:220px;max-height:72vh;overflow:auto;overscroll-behavior:contain;padding:10px}
-.pdf-page{margin:0 auto 14px;background:#fff;box-shadow:0 4px 16px #211a4420;max-width:100%;width:max-content}
-.pdf-page canvas{display:block;max-width:100%;height:auto}
+.pdf-page{margin:0 auto 14px;background:#fff;box-shadow:0 4px 16px #211a4420;width:max-content;max-width:none}
+.pdf-page canvas{display:block;max-width:none;height:auto}
 .pdf-page-placeholder{display:flex;align-items:center;justify-content:center;color:#777;font-size:13px;background:#fff}
 .pdfcontrols{position:sticky;bottom:0;z-index:5;background:rgba(248,247,252,.96);border-top:1px solid #e5e0ef}
 .pdfcontrols button{min-width:42px}
@@ -253,19 +253,22 @@ async function renderPdfCanvas(pageNumber,container){
  let canvas=null;
  try{
   const page=await pdfDoc.getPage(pageNumber);
-  if(token!==pdfLoadToken||!container.isConnected)return;
-  if(scale!==pdfScale)return;
-  const viewport=page.getViewport({scale});
+  if(token!==pdfLoadToken||!container.isConnected||scale!==pdfScale)return;
+  const cssViewport=page.getViewport({scale});
+  const dpr=Math.min(window.devicePixelRatio||1,2);
+  const renderViewport=page.getViewport({scale:scale*dpr});
   canvas=document.createElement("canvas");
   const ctx=canvas.getContext("2d",{alpha:false});
   if(!ctx)throw new Error("Canvas context unavailable");
-  canvas.width=Math.floor(viewport.width);
-  canvas.height=Math.floor(viewport.height);
-  canvas.style.width="100%";
-  canvas.style.height="auto";
+  canvas.width=Math.ceil(renderViewport.width);
+  canvas.height=Math.ceil(renderViewport.height);
+  canvas.style.width=cssViewport.width+"px";
+  canvas.style.height=cssViewport.height+"px";
+  container.style.width=cssViewport.width+"px";
+  container.style.maxWidth="none";
   container.innerHTML="";
   container.appendChild(canvas);
-  await page.render({canvasContext:ctx,viewport}).promise;
+  await page.render({canvasContext:ctx,viewport:renderViewport}).promise;
   if(token!==pdfLoadToken||!container.isConnected||scale!==pdfScale){
    container.dataset.rendered="";
    canvas.remove();
@@ -300,8 +303,8 @@ function buildPdfPages(){
   box.className="pdf-page";
   box.id="pdf-page-"+number;
   box.dataset.page=number;
-  box.style.width="100%";
-  box.style.maxWidth="900px";
+  box.style.width="max-content";
+  box.style.maxWidth="none";
   const placeholder=document.createElement("div");
   placeholder.className="pdf-page-placeholder";
   placeholder.textContent="Loading page "+number+"…";
@@ -315,23 +318,29 @@ function buildPdfPages(){
 }
 async function changePdfScale(delta){
  if(!pdfDoc)return;
- pdfScale=Math.max(.55,Math.min(2.5,pdfScale+delta));
+ pdfScale=Math.max(.25,Math.min(3,pdfScale+delta));
  const viewer=$('paperViewer');
- for(const box of viewer.querySelectorAll('.pdf-page')){
-  box.dataset.rendered='';box.innerHTML='<div class="pdf-page-placeholder" style="height:420px">Updating page…</div>';
-  if(pdfPageObserver)pdfPageObserver.observe(box);
+ const boxes=[...viewer.querySelectorAll('.pdf-page')];
+ for(const box of boxes){
+  box.dataset.rendered='';
+  box.innerHTML='<div class="pdf-page-placeholder" style="height:420px">Updating page…</div>';
  }
- const visible=viewer.querySelectorAll('.pdf-page');
- for(const box of visible){
-  const rect=box.getBoundingClientRect(),vrect=viewer.getBoundingClientRect();
-  if(rect.bottom>=vrect.top-500&&rect.top<=vrect.bottom+500)await renderPdfCanvas(Number(box.dataset.page),box);
- }
+ const rect=viewer.getBoundingClientRect();
+ const nearby=boxes.filter(box=>{
+  const r=box.getBoundingClientRect();
+  return r.bottom>=rect.top-250&&r.top<=rect.bottom+250;
+ });
+ await Promise.all(nearby.map(box=>renderPdfCanvas(Number(box.dataset.page),box)));
 }
 async function fitPdfWidth(){
  if(!pdfDoc)return;
- const page=await pdfDoc.getPage(pdfPage),base=page.getViewport({scale:1});
- const available=Math.max(240,$('paperViewer').clientWidth-24);
- pdfScale=Math.max(.55,Math.min(2.5,available/base.width));
+ const viewer=$('paperViewer');
+ const page=await pdfDoc.getPage(pdfPage);
+ const base=page.getViewport({scale:1});
+ const style=getComputedStyle(viewer);
+ const available=viewer.clientWidth-
+  parseFloat(style.paddingLeft)-parseFloat(style.paddingRight);
+ pdfScale=Math.max(.25,Math.min(3,available/base.width));
  await changePdfScale(0);
 }
 async function renderPaper(){
