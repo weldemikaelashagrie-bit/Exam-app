@@ -247,32 +247,67 @@ async function renderPdfPage(){
  $('pdfPrev').disabled=pdfPage<=1;$('pdfNext').disabled=pdfPage>=pdfDoc.numPages;
 }
 async function renderPdfCanvas(pageNumber,container){
- if(!pdfDoc||!container||container.dataset.rendered==='yes')return;
- const token=pdfLoadToken,page=await pdfDoc.getPage(pageNumber);
- if(token!==pdfLoadToken||!container.isConnected)return;
- const viewport=page.getViewport({scale:pdfScale});
- const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d',{alpha:false});
- canvas.width=Math.floor(viewport.width);canvas.height=Math.floor(viewport.height);
- canvas.style.width='100%';canvas.style.height='auto';
- container.innerHTML='';container.appendChild(canvas);container.dataset.rendered='yes';
- try{await page.render({canvasContext:ctx,viewport}).promise}
- catch(error){if(error.name!=='RenderingCancelledException')console.warn('PDF page render failed:',error)}
+ if(!pdfDoc||!container||container.dataset.rendered==="yes"||container.dataset.rendering==="yes")return;
+ const token=pdfLoadToken,scale=pdfScale;
+ container.dataset.rendering="yes";
+ let canvas=null;
+ try{
+  const page=await pdfDoc.getPage(pageNumber);
+  if(token!==pdfLoadToken||!container.isConnected)return;
+  const viewport=page.getViewport({scale});
+  canvas=document.createElement("canvas");
+  const ctx=canvas.getContext("2d",{alpha:false});
+  if(!ctx)throw new Error("Canvas context unavailable");
+  canvas.width=Math.floor(viewport.width);
+  canvas.height=Math.floor(viewport.height);
+  canvas.style.width="100%";
+  canvas.style.height="auto";
+  container.innerHTML="";
+  container.appendChild(canvas);
+  await page.render({canvasContext:ctx,viewport}).promise;
+  if(token!==pdfLoadToken||!container.isConnected||scale!==pdfScale){
+   container.dataset.rendered="";
+   canvas.remove();
+   return;
+  }
+  container.dataset.rendered="yes";
+ }catch(error){
+  if(canvas)canvas.remove();
+  container.dataset.rendered="";
+  if(error.name!=="RenderingCancelledException")console.warn("PDF page render failed:",error);
+ }finally{
+  delete container.dataset.rendering;
+ }
 }
 function buildPdfPages(){
- const viewer=$('paperViewer');viewer.innerHTML='';
+ const viewer=$("paperViewer");
+ viewer.innerHTML="";
  if(pdfPageObserver)pdfPageObserver.disconnect();
  pdfPageObserver=new IntersectionObserver(entries=>{
-  for(const entry of entries)if(entry.isIntersecting){
-   const box=entry.target;renderPdfCanvas(Number(box.dataset.page),box);
+  for(const entry of entries){
+   if(!entry.isIntersecting)continue;
+   const box=entry.target;
+   if(box.dataset.rendered==="yes"||box.dataset.rendering==="yes")continue;
+   renderPdfCanvas(Number(box.dataset.page),box);
   }
- },{root:viewer,rootMargin:'700px 0px'});
+ },{root:viewer,rootMargin:"700px 0px"});
  for(let number=1;number<=pdfDoc.numPages;number++){
-  const box=document.createElement('div');box.className='pdf-page';box.id='pdf-page-'+number;box.dataset.page=number;
-  box.style.width='100%';box.style.maxWidth='900px';
-  const placeholder=document.createElement('div');placeholder.className='pdf-page-placeholder';placeholder.textContent='Loading page '+number+'…';placeholder.style.height='420px';
-  box.appendChild(placeholder);viewer.appendChild(box);pdfPageObserver.observe(box);
+  const box=document.createElement("div");
+  box.className="pdf-page";
+  box.id="pdf-page-"+number;
+  box.dataset.page=number;
+  box.style.width="100%";
+  box.style.maxWidth="900px";
+  const placeholder=document.createElement("div");
+  placeholder.className="pdf-page-placeholder";
+  placeholder.textContent="Loading page "+number+"…";
+  placeholder.style.height="420px";
+  box.appendChild(placeholder);
+  viewer.appendChild(box);
+  pdfPageObserver.observe(box);
  }
- pdfPage=1;renderPdfPage();
+ pdfPage=1;
+ renderPdfPage();
 }
 async function changePdfScale(delta){
  if(!pdfDoc)return;
