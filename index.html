@@ -254,6 +254,7 @@ async function renderPdfCanvas(pageNumber,container){
  try{
   const page=await pdfDoc.getPage(pageNumber);
   if(token!==pdfLoadToken||!container.isConnected)return;
+  if(scale!==pdfScale)return;
   const viewport=page.getViewport({scale});
   canvas=document.createElement("canvas");
   const ctx=canvas.getContext("2d",{alpha:false});
@@ -277,6 +278,9 @@ async function renderPdfCanvas(pageNumber,container){
   if(error.name!=="RenderingCancelledException")console.warn("PDF page render failed:",error);
  }finally{
   delete container.dataset.rendering;
+  if(token===pdfLoadToken&&container.isConnected&&scale!==pdfScale&&container.dataset.rendered!=="yes"){
+   renderPdfCanvas(pageNumber,container);
+  }
  }
 }
 function buildPdfPages(){
