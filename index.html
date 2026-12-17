@@ -255,7 +255,8 @@ async function renderPdfCanvas(pageNumber,container){
   const page=await pdfDoc.getPage(pageNumber);
   if(token!==pdfLoadToken||!container.isConnected||scale!==pdfScale)return;
   const cssViewport=page.getViewport({scale});
-  const dpr=Math.min(window.devicePixelRatio||1,2);
+  const cssArea=cssViewport.width*cssViewport.height;
+  const dpr=Math.min(window.devicePixelRatio||1,1.5,Math.sqrt(2000000/Math.max(1,cssArea)));
   const renderViewport=page.getViewport({scale:scale*dpr});
   canvas=document.createElement("canvas");
   const ctx=canvas.getContext("2d",{alpha:false});
@@ -340,8 +341,10 @@ async function fitPdfWidth(){
  const style=getComputedStyle(viewer);
  const available=viewer.clientWidth-
   parseFloat(style.paddingLeft)-parseFloat(style.paddingRight);
+ if(available<=0)return;
  pdfScale=Math.max(.25,Math.min(3,available/base.width));
  await changePdfScale(0);
+ viewer.scrollLeft=0;
 }
 async function renderPaper(){
  if(!state)return;
