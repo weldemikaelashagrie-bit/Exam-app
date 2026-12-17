@@ -102,7 +102,16 @@ body.pdf-focus #paperViewer{flex:1;min-height:0;max-height:none;width:100%;paddi
 body.pdf-focus .pdfcontrols{position:fixed;z-index:60;left:0;right:0;bottom:0;display:flex!important;flex-wrap:wrap;align-items:center;justify-content:center;gap:5px;padding:7px 5px calc(7px + env(safe-area-inset-bottom));background:rgba(248,247,252,.98);border-top:1px solid #d8d1e8}
 body.pdf-focus .pdfcontrols button{min-width:38px;padding:8px 10px;font-size:13px}
 body.pdf-focus #exitPdfFocus{display:inline-flex}
-body.pdf-focus #exam>.panel:nth-child(4),body.pdf-focus #exam>.panel:nth-child(5){display:none!important}
+body.pdf-focus #exam>.panel:nth-child(3){bottom:220px}
+body.pdf-focus #exam>.panel:nth-child(4){position:fixed;z-index:45;left:0;right:0;bottom:82px;height:138px;overflow-y:auto;margin:0;padding:8px 12px;border:0;border-top:1px solid #e5e0ef;border-radius:0;display:block!important;background:#fff}
+body.pdf-focus #exam>.panel:nth-child(4) h2{font-size:16px;margin:0 0 3px}
+body.pdf-focus #exam>.panel:nth-child(4) .note{margin:2px 0;font-size:12px}
+body.pdf-focus #exam>.panel:nth-child(4) .choices{display:flex;flex-wrap:wrap;gap:6px;margin:5px 0}
+body.pdf-focus #exam>.panel:nth-child(4) .choice{min-width:38px;min-height:34px;padding:6px 12px}
+body.pdf-focus #exam>.panel:nth-child(4) .actions{margin:3px 0;gap:6px}
+body.pdf-focus #exam>.panel:nth-child(4) .actions button{padding:6px 10px;font-size:12px}
+body.pdf-focus #exam>.panel:nth-child(5){display:none!important}
+@media(max-width:600px){body.pdf-focus #exam>.panel:nth-child(3){bottom:220px}body.pdf-focus #exam>.panel:nth-child(4){bottom:82px;height:138px;padding:7px 9px}body.pdf-focus .pdfcontrols{gap:4px}body.pdf-focus .pdfcontrols button{padding:8px;font-size:12px}}
 @media(max-width:600px){body.pdf-focus #exam>.panel:nth-child(3){bottom:82px}body.pdf-focus .pdfcontrols{gap:4px}body.pdf-focus .pdfcontrols button{padding:8px;font-size:12px}}
 </style>
 </head>
@@ -163,7 +172,7 @@ body.pdf-focus #exam>.panel:nth-child(4),body.pdf-focus #exam>.panel:nth-child(5
 <script>
 const $=id=>document.getElementById(id);
 const DB_NAME='paper-master-db',STORE='papers';
-let db,files=[],state=null,timerHandle=null,currentPaperIndex=0,paperObjectUrl=null,pdfDoc=null,pdfPage=1,pdfScale=1.15,pdfRenderTask=null,pdfLoadToken=0,pdfjsLib=null,pdfLibraryLoading=null,pdfPageObserver=null;
+let db,files=[],state=null,timerHandle=null,currentPaperIndex=0,paperObjectUrl=null,pdfDoc=null,pdfPage=1,pdfScale=1.25,pdfRenderTask=null,pdfLoadToken=0,pdfjsLib=null,pdfLibraryLoading=null,pdfPageObserver=null;
 const APP_HISTORY_KEY='examAppRoute';
 const SCREEN_IDS=['home','setup','exam','results'];
 let currentScreen='home';
@@ -275,13 +284,15 @@ async function renderPdfCanvas(pageNumber,container){
   if(token!==pdfLoadToken||!container.isConnected||scale!==pdfScale)return;
   const cssViewport=page.getViewport({scale});
   const cssArea=cssViewport.width*cssViewport.height;
-  const dpr=Math.min(window.devicePixelRatio||1,1.5,Math.sqrt(2000000/Math.max(1,cssArea)));
+  const dpr=Math.min(window.devicePixelRatio||1,1.35,Math.sqrt(1400000/Math.max(1,cssArea)));
   const renderViewport=page.getViewport({scale:scale*dpr});
   canvas=document.createElement("canvas");
-  const ctx=canvas.getContext("2d",{alpha:false});
-  if(!ctx)throw new Error("Canvas context unavailable");
   canvas.width=Math.ceil(renderViewport.width);
   canvas.height=Math.ceil(renderViewport.height);
+  const ctx=canvas.getContext("2d",{alpha:false});
+  if(!ctx)throw new Error("Canvas context unavailable");
+  ctx.fillStyle="#ffffff";
+  ctx.fillRect(0,0,canvas.width,canvas.height);
   canvas.style.width=cssViewport.width+"px";
   canvas.style.height=cssViewport.height+"px";
   container.style.width=cssViewport.width+"px";
