@@ -74,7 +74,7 @@ footer{padding-top:16px}
 /* EXAM app usability update */
 .exam-timer-dock{position:sticky;top:0;z-index:30;margin:0 0 12px;padding:10px 14px;background:rgba(255,255,255,.97);border:1px solid #ded8ef;border-radius:14px;box-shadow:0 5px 18px #211a4418;backdrop-filter:blur(10px)}
 .exam-timer-dock .timer{font-size:30px;line-height:1.2}
-#paperViewer{display:block;min-height:220px;max-height:72vh;overflow:auto;overscroll-behavior:contain;padding:10px}
+#paperViewer{display:block;min-height:55vh;max-height:76vh;overflow:auto;overscroll-behavior:contain;padding:10px}
 .pdf-page{margin:0 auto 14px;background:#fff;box-shadow:0 4px 16px #211a4420;width:max-content;max-width:none}
 .pdf-page canvas{display:block;max-width:none;height:auto}
 .pdf-page-placeholder{display:flex;align-items:center;justify-content:center;color:#777;font-size:13px;background:#fff}
@@ -84,7 +84,26 @@ footer{padding-top:16px}
 #questionNavigator>summary{cursor:pointer;font-weight:750;color:#302866;padding:4px 0}
 #questionNavigator[open]>summary{margin-bottom:10px}
 .qgrid{padding-bottom:4px}
-@media(max-width:600px){.exam-timer-dock{top:0;margin-left:-2px;margin-right:-2px;padding:8px 10px}.exam-timer-dock .timer{font-size:27px}#paperViewer{max-height:65vh}.qgrid{grid-template-columns:repeat(6,minmax(0,1fr))}}
+@media(max-width:600px){.exam-timer-dock{top:0;margin-left:-2px;margin-right:-2px;padding:8px 10px}.exam-timer-dock .timer{font-size:27px}#paperViewer{min-height:50vh;max-height:70vh}.qgrid{grid-template-columns:repeat(6,minmax(0,1fr))}}
+#exitPdfFocus{display:none}
+body.pdf-focus{overflow:hidden}
+body.pdf-focus>header,body.pdf-focus>main>section:not(#exam),body.pdf-focus>main>footer{display:none!important}
+body.pdf-focus>main{max-width:none;width:100%;height:100dvh;margin:0;padding:0}
+body.pdf-focus #exam{display:block!important}
+body.pdf-focus #exam>.panel:first-child{position:fixed;z-index:50;top:0;left:0;right:0;height:56px;margin:0;padding:4px 12px;border-radius:0;display:flex;align-items:center}
+body.pdf-focus #exam>.panel:first-child>.examtop{display:none}
+body.pdf-focus .exam-timer-dock{position:static;display:flex;align-items:center;gap:12px;width:100%;margin:0;padding:2px 8px;border:0;border-radius:0;box-shadow:none}
+body.pdf-focus .exam-timer-dock .timer{font-size:21px;white-space:nowrap}
+body.pdf-focus .exam-timer-dock .progress{flex:1}
+body.pdf-focus #expiredAlert{display:none!important}
+body.pdf-focus #exam>.panel:nth-child(3){position:fixed;z-index:40;top:56px;left:0;right:0;bottom:66px;margin:0;padding:5px;border:0;border-radius:0;display:flex;flex-direction:column;min-height:0}
+body.pdf-focus #exam>.panel:nth-child(3)>.examtop{display:none}
+body.pdf-focus #paperViewer{flex:1;min-height:0;max-height:none;width:100%;padding:4px;overscroll-behavior:contain}
+body.pdf-focus .pdfcontrols{position:fixed;z-index:60;left:0;right:0;bottom:0;display:flex!important;flex-wrap:wrap;align-items:center;justify-content:center;gap:5px;padding:7px 5px calc(7px + env(safe-area-inset-bottom));background:rgba(248,247,252,.98);border-top:1px solid #d8d1e8}
+body.pdf-focus .pdfcontrols button{min-width:38px;padding:8px 10px;font-size:13px}
+body.pdf-focus #exitPdfFocus{display:inline-flex}
+body.pdf-focus #exam>.panel:nth-child(4),body.pdf-focus #exam>.panel:nth-child(5){display:none!important}
+@media(max-width:600px){body.pdf-focus #exam>.panel:nth-child(3){bottom:82px}body.pdf-focus .pdfcontrols{gap:4px}body.pdf-focus .pdfcontrols button{padding:8px;font-size:12px}}
 </style>
 </head>
 <body>
@@ -121,7 +140,7 @@ footer{padding-top:16px}
 <div id="paperViewer">Your paper preview will appear here.</div>
 <div id="pdfControls" class="pdfcontrols hidden">
 <button id="pdfPrev" class="btn secondary">Previous page</button><span id="pdfPageLabel" class="note">Page 1</span><button id="pdfNext" class="btn secondary">Next page</button>
-<button id="zoomOut" class="btn secondary" aria-label="Zoom out">−</button><button id="zoomIn" class="btn secondary" aria-label="Zoom in">+</button><button id="fitWidth" class="btn secondary">Fit width</button>
+<button id="zoomOut" class="btn secondary" aria-label="Zoom out">−</button><button id="zoomIn" class="btn secondary" aria-label="Zoom in">+</button><button id="fitWidth" class="btn secondary">Fit width</button><button id="exitPdfFocus" class="btn gold">Exit focus</button>
 </div>
 <div class="actions"><div><button id="paperPrev" class="btn secondary">Previous file</button><button id="paperNext" class="btn secondary">Next file</button></div><span class="note" id="paperFileCount"></span></div>
 </div>
@@ -222,7 +241,7 @@ function render(){
  $('timer').textContent=formatTime(state.deadline-Date.now());$('answeredCount').textContent=`${answerCount()} of ${n} answered`;
  $('currentLabel').textContent=`Question ${current} of ${n}`;$('questionHeading').textContent=`Question ${current}`;
  $('progressBar').style.width=(answerCount()/n*100)+'%';$('choices').innerHTML='';
- ['A','B','C','D','E'].forEach(letter=>{if(letter==='E'&&!state.useE)return;const b=document.createElement('button');b.className='choice'+(state.answers[current]===letter?' selected':'');b.textContent=letter;b.onclick=()=>{state.answers[current]=letter;saveState();render()};$('choices').appendChild(b)});
+ ['A','B','C','D','E'].forEach(letter=>{if(letter==='E'&&!state.useE)return;const b=document.createElement('button');b.className='choice'+(state.answers[current]===letter?' selected':'');b.textContent=letter;b.onclick=()=>{state.answers[current]=letter;if(current<n)state.current=current+1;saveState();render()};$('choices').appendChild(b)});
  $('prevBtn').disabled=current<=1;$('nextBtn').disabled=current>=n;
  $('questionGrid').innerHTML='';for(let i=1;i<=n;i++){const b=document.createElement('button');b.className='qnum'+(state.answers[i]?' done':'')+(i===current?' current':'');b.textContent=i;b.onclick=()=>{state.current=i;saveState();render()};$('questionGrid').appendChild(b)}
 }
@@ -414,7 +433,7 @@ $('pdfPrev').onclick=()=>{if(pdfDoc&&pdfPage>1){pdfPage--;renderPdfPage()}};
 $('pdfNext').onclick=()=>{if(pdfDoc&&pdfPage<pdfDoc.numPages){pdfPage++;renderPdfPage()}};
 $('zoomIn').onclick=()=>changePdfScale(.15);
 $('zoomOut').onclick=()=>changePdfScale(-.15);
-$('fitWidth').onclick=fitPdfWidth;
+$('fitWidth').onclick=async()=>{document.body.classList.add('pdf-focus');await new Promise(requestAnimationFrame);await fitPdfWidth()};$('exitPdfFocus').onclick=async()=>{document.body.classList.remove('pdf-focus');await new Promise(requestAnimationFrame);await fitPdfWidth()};
 $('prevBtn').onclick=()=>{if(state.current>1){state.current--;saveState();render()}};
 $('nextBtn').onclick=()=>{if(state.current<state.count){state.current++;saveState();render()}};
 $('clearBtn').onclick=()=>{delete state.answers[state.current];saveState();render()};
