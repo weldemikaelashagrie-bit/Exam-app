@@ -113,6 +113,644 @@ body.pdf-focus #exam>.panel:nth-child(4) .actions button{padding:6px 10px;font-s
 body.pdf-focus #exam>.panel:nth-child(5){display:none!important}
 @media(max-width:600px){body.pdf-focus #exam>.panel:nth-child(3){bottom:220px}body.pdf-focus #exam>.panel:nth-child(4){bottom:82px;height:138px;padding:7px 9px}body.pdf-focus .pdfcontrols{gap:4px}body.pdf-focus .pdfcontrols button{padding:8px;font-size:12px}}
 @media(max-width:600px){body.pdf-focus #exam>.panel:nth-child(3){bottom:82px}body.pdf-focus .pdfcontrols{gap:4px}body.pdf-focus .pdfcontrols button{padding:8px;font-size:12px}}
+
+/* Focus Mode: compact header, maximum PDF area, answers only. */
+body.pdf-focus{overflow:hidden!important}
+body.pdf-focus>header,
+body.pdf-focus>main>section:not(#exam),
+body.pdf-focus>main>footer{display:none!important}
+body.pdf-focus>main{
+ position:fixed;inset:0;width:100%!important;height:100dvh;
+ max-width:none!important;margin:0!important;padding:0!important;
+}
+body.pdf-focus #exam{display:block!important}
+body.pdf-focus #exam>.panel:first-child{
+ position:fixed;z-index:50;top:0;left:0;right:0;
+ height:66px;margin:0;padding:0 8px;border:0;border-radius:0;
+ box-shadow:none;background:#fff;
+}
+body.pdf-focus #exam>.panel:first-child>.examtop:first-child{display:none!important}
+body.pdf-focus #exam>.panel:first-child>.examtop:last-child{
+ display:flex!important;position:absolute;top:5px;left:10px;right:90px;
+ margin:0;min-height:20px;
+}
+body.pdf-focus #answeredCount{display:none!important}
+body.pdf-focus #currentLabel{
+ display:block!important;font-size:13px;font-weight:800;color:#302866;
+}
+body.pdf-focus .exam-timer-dock{
+ position:absolute;top:28px;left:10px;right:88px;
+ display:flex!important;align-items:center;gap:8px;
+ margin:0;padding:0;border:0;border-radius:0;
+ box-shadow:none;background:transparent;
+}
+body.pdf-focus .exam-timer-dock .timer{font-size:17px;line-height:24px}
+body.pdf-focus .exam-timer-dock .progress{display:none!important}
+body.pdf-focus #exitPdfFocus{
+ display:inline-flex!important;position:fixed;z-index:90;
+ top:5px;right:8px;padding:5px 9px;font-size:11px;
+}
+body.pdf-focus #expiredAlert{display:none!important}
+body.pdf-focus #exam>.panel:nth-child(3){
+ position:fixed;z-index:30;top:66px;left:0;right:0;
+ bottom:calc(80px + env(safe-area-inset-bottom));
+ display:flex!important;flex-direction:column;
+ min-height:0;margin:0;padding:2px 1vw;
+ border:0;border-radius:0;background:#f3f6fb;
+}
+body.pdf-focus #exam>.panel:nth-child(3)>.examtop,
+body.pdf-focus #exam>.panel:nth-child(3)>.actions{display:none!important}
+body.pdf-focus #paperViewer{
+ flex:1;width:98vw;min-height:0;max-height:none;
+ margin:0 auto;padding:2px;overflow:auto;
+ border:0;border-radius:0;background:#e9e9ed;
+ overscroll-behavior:contain;
+}
+body.pdf-focus .pdf-page{margin:0 auto 8px}
+body.pdf-focus .pdfcontrols{display:none!important}
+body.pdf-focus #exam>.panel:nth-child(4){
+ position:fixed;z-index:45;left:0;right:0;bottom:0;
+ height:calc(80px + env(safe-area-inset-bottom));
+ overflow:hidden;margin:0;padding:5px 10px env(safe-area-inset-bottom);
+ border:0;border-top:1px solid #ded8ef;border-radius:0;
+ display:block!important;background:#fff;
+}
+body.pdf-focus #exam>.panel:nth-child(4) h2,
+body.pdf-focus #exam>.panel:nth-child(4)>p,
+body.pdf-focus #exam>.panel:nth-child(4) .actions{display:none!important}
+body.pdf-focus #exam>.panel:nth-child(4) .choices{
+ display:grid;grid-template-columns:repeat(4,minmax(0,1fr));
+ gap:7px;margin:0;
+}
+body.pdf-focus #exam>.panel:nth-child(4) .choice{
+ min-width:0;min-height:48px;padding:7px;
+ font-size:16px;border-radius:9px;
+}
+body.pdf-focus #exam>.panel:nth-child(5){display:none!important}
+@media(max-width:600px){
+ body.pdf-focus #paperViewer{width:98vw}
+ body.pdf-focus #exam>.panel:nth-child(4){padding-left:7px;padding-right:7px}
+ body.pdf-focus #exam>.panel:nth-child(4) .choices{gap:5px}
+ body.pdf-focus #exam>.panel:nth-child(4) .choice{min-height:44px}
+}
+
+
+#exam>.panel:nth-child(3){position:relative;left:50%;transform:translateX(-50%);width:calc(100vw - 16px);max-width:none;box-sizing:border-box}
+#paperViewer{display:block!important;box-sizing:border-box;width:100%;min-width:0;padding:10px;overflow:auto;background:#e9edf2!important;border:1px solid #d8dee7!important;border-radius:12px;overscroll-behavior:contain}
+.pdf-page{box-sizing:content-box;width:max-content;max-width:none;margin:0 auto 12px;background:#fff;line-height:0;box-shadow:0 2px 12px rgba(35,48,65,.16)}
+.pdf-page canvas{display:block;max-width:none!important;height:auto;background:#fff}
+.pdf-page-placeholder{background:#fff}
+body.pdf-focus #exam>.panel:nth-child(3){left:0;transform:none;width:100vw;max-width:none;box-sizing:border-box}
+body.pdf-focus #paperViewer{width:100%;min-width:0;padding:5px;background:#e9edf2!important;border:0!important;border-radius:0}
+body.pdf-focus .pdf-page{margin-left:auto;margin-right:auto}
+@media(max-width:600px){
+#exam>.panel:nth-child(3){width:calc(100vw - 10px);padding:7px}
+#paperViewer{min-height:50vh;max-height:72vh;padding:7px}
+body.pdf-focus #exam>.panel:nth-child(3){width:100vw;padding:0}
+body.pdf-focus #paperViewer{padding:4px}
+}</style>
+<style id="individual-exam-layout-v1">
+
+/* individual-exam-layout-v1: scoped exclusively to #exam */
+#exam:not(.hidden){
+  position:fixed!important;
+  inset:0!important;
+  z-index:1000!important;
+  width:100vw!important;
+  height:100dvh!important;
+  max-width:none!important;
+  margin:0!important;
+  padding:0!important;
+  box-sizing:border-box!important;
+  display:grid!important;
+  grid-template-columns:minmax(0,1fr)!important;
+  grid-template-rows:44px minmax(0,1fr) auto!important;
+  gap:0!important;
+  overflow:hidden!important;
+  background:#f0f2f6!important;
+}
+#exam>.panel:first-child{display:contents!important}
+#exam>.panel:first-child>.examtop{display:none!important}
+
+#exam .exam-timer-dock{
+  grid-row:1!important;
+  position:relative!important;
+  z-index:80!important;
+  display:flex!important;
+  align-items:center!important;
+  justify-content:flex-start!important;
+  flex-wrap:nowrap!important;
+  gap:5px!important;
+  width:100%!important;
+  height:44px!important;
+  min-width:0!important;
+  box-sizing:border-box!important;
+  margin:0!important;
+  padding:4px 6px!important;
+  overflow:hidden!important;
+  border:0!important;
+  border-bottom:1px solid #d8dce5!important;
+  border-radius:0!important;
+  box-shadow:none!important;
+  background:#fff!important;
+}
+#exam .exam-timer-dock .timer{
+  flex:0 0 auto!important;
+  min-width:78px!important;
+  font-size:16px!important;
+  line-height:24px!important;
+  letter-spacing:0!important;
+  text-align:left!important;
+  white-space:nowrap!important;
+}
+#exam .exam-timer-dock .progress{display:none!important}
+#exam .exam-timer-dock button{
+  flex:0 0 auto!important;
+  min-width:30px!important;
+  min-height:29px!important;
+  height:29px!important;
+  margin:0!important;
+  padding:3px 8px!important;
+  font-size:13px!important;
+  line-height:20px!important;
+  border-radius:7px!important;
+  white-space:nowrap!important;
+}
+#exam #backToSetup{margin-left:auto!important}
+#exam #exitPdfFocus{display:none!important}
+body.pdf-focus #exam #exitPdfFocus{display:inline-flex!important}
+body.pdf-focus #exam #fitWidth{display:none!important}
+
+#exam>.panel:nth-child(3){
+  grid-row:2!important;
+  display:flex!important;
+  flex-direction:column!important;
+  min-width:0!important;
+  min-height:0!important;
+  width:100%!important;
+  height:100%!important;
+  margin:0!important;
+  padding:0!important;
+  overflow:hidden!important;
+  border:0!important;
+  border-radius:0!important;
+  box-shadow:none!important;
+  background:#e9edf2!important;
+}
+#exam>.panel:nth-child(3)>.examtop{display:none!important}
+#exam>.panel:nth-child(3)>.actions{
+  flex:0 0 25px!important;
+  display:flex!important;
+  align-items:center!important;
+  justify-content:flex-end!important;
+  gap:5px!important;
+  min-height:25px!important;
+  margin:0!important;
+  padding:0 5px!important;
+  overflow:hidden!important;
+}
+#exam>.panel:nth-child(3)>.actions button{
+  min-height:22px!important;
+  padding:2px 7px!important;
+  font-size:10px!important;
+}
+#exam #paperFileCount{font-size:10px!important}
+#exam #paperViewer{
+  flex:1 1 auto!important;
+  width:100%!important;
+  min-width:0!important;
+  min-height:0!important;
+  max-height:none!important;
+  height:auto!important;
+  margin:0!important;
+  padding:4px!important;
+  box-sizing:border-box!important;
+  overflow:auto!important;
+  overscroll-behavior:contain!important;
+  background:#e9edf2!important;
+  border:0!important;
+  border-radius:0!important;
+  touch-action:pan-y!important;
+}
+#exam .pdf-page{
+  margin-left:auto!important;
+  margin-right:auto!important;
+}
+#exam .pdfcontrols{display:none!important}
+#exam #pdfPrev,#exam #pdfNext,#exam #pdfPageLabel{display:none!important}
+
+#exam>.panel:nth-child(4){
+  grid-row:3!important;
+  position:relative!important;
+  z-index:70!important;
+  display:block!important;
+  width:100%!important;
+  min-width:0!important;
+  max-height:145px!important;
+  margin:0!important;
+  padding:5px 7px calc(5px + env(safe-area-inset-bottom))!important;
+  box-sizing:border-box!important;
+  overflow-y:auto!important;
+  border:0!important;
+  border-top:1px solid #d8dce5!important;
+  border-radius:0!important;
+  box-shadow:0 -2px 8px #0000000a!important;
+  background:#fff!important;
+}
+#exam>.panel:nth-child(4)>h2,
+#exam>.panel:nth-child(4)>p{display:none!important}
+#exam>.panel:nth-child(4) .choices{
+  display:flex!important;
+  flex-direction:row!important;
+  flex-wrap:nowrap!important;
+  align-items:center!important;
+  justify-content:center!important;
+  gap:7px!important;
+  margin:0 0 5px!important;
+}
+#exam>.panel:nth-child(4) .choice{
+  flex:1 1 0!important;
+  min-width:0!important;
+  min-height:39px!important;
+  padding:5px!important;
+  font-size:15px!important;
+  border-radius:8px!important;
+}
+#exam>.panel:nth-child(4) .actions{
+  display:flex!important;
+  flex-direction:row!important;
+  align-items:center!important;
+  justify-content:space-between!important;
+  flex-wrap:nowrap!important;
+  gap:5px!important;
+  margin:0!important;
+}
+#exam>.panel:nth-child(4) .actions>div{
+  display:flex!important;
+  align-items:center!important;
+  flex-wrap:nowrap!important;
+  gap:5px!important;
+  min-width:0!important;
+}
+#exam>.panel:nth-child(4) .actions button{
+  min-height:30px!important;
+  padding:4px 9px!important;
+  font-size:11px!important;
+  white-space:nowrap!important;
+}
+#exam #currentLabel{
+  display:inline-block!important;
+  flex:0 0 auto!important;
+  margin-right:3px!important;
+  font-size:11px!important;
+  font-weight:800!important;
+  white-space:nowrap!important;
+}
+#exam #finishBtn{margin-left:auto!important}
+#exam>.panel:nth-child(5){display:none!important}
+#exam>#expiredAlert{
+  position:fixed!important;
+  z-index:120!important;
+  top:46px!important;
+  left:5px!important;
+  right:5px!important;
+  max-height:35vh!important;
+  overflow:auto!important;
+}
+@media(max-width:420px){
+  #exam .exam-timer-dock{gap:3px!important;padding-left:4px!important;padding-right:4px!important}
+  #exam .exam-timer-dock .timer{min-width:73px!important;font-size:15px!important}
+  #exam .exam-timer-dock button{min-width:27px!important;padding-left:6px!important;padding-right:6px!important}
+  #exam>.panel:nth-child(4){max-height:140px!important}
+  #exam>.panel:nth-child(4) .actions button{padding-left:7px!important;padding-right:7px!important}
+}
+
+</style>
+<style id="individual-exam-refinement-v2">
+
+/* individual-exam-refinement-v2: individual examination only */
+#exam:not(.hidden) {
+  grid-template-rows:32px minmax(0,1fr) auto!important;
+}
+#exam .exam-timer-dock {
+  height:32px!important;
+  min-height:32px!important;
+  padding:1px 5px!important;
+  gap:4px!important;
+  background:#101114!important;
+  color:#fff!important;
+  border:0!important;
+  border-radius:0!important;
+}
+#exam .exam-timer-dock .timer {
+  min-width:59px!important;
+  color:#fff!important;
+  font-size:12px!important;
+  line-height:20px!important;
+  font-weight:700!important;
+  letter-spacing:.2px!important;
+}
+#exam .exam-timer-dock button {
+  min-width:24px!important;
+  min-height:23px!important;
+  height:23px!important;
+  padding:1px 6px!important;
+  font-size:11px!important;
+  line-height:18px!important;
+  border-radius:5px!important;
+}
+#exam #backToSetup {
+  font-size:10px!important;
+  min-height:23px!important;
+  padding:1px 6px!important;
+}
+#exam>.panel:nth-child(3) {
+  background:#e3e6eb!important;
+}
+#exam #paperViewer {
+  padding:8px!important;
+  background:#e3e6eb!important;
+  overflow:auto!important;
+  overscroll-behavior:contain!important;
+  -webkit-overflow-scrolling:touch;
+}
+#exam .pdf-page {
+  background:#fff!important;
+  margin:0 auto 14px!important;
+  box-shadow:0 1px 5px #0003!important;
+}
+#exam .pdf-page canvas {
+  display:block!important;
+  max-width:none!important;
+  image-rendering:auto!important;
+  background:#fff!important;
+}
+#exam>.panel:nth-child(4) {
+  max-height:175px!important;
+  padding:4px 6px calc(4px + env(safe-area-inset-bottom))!important;
+}
+#exam>.panel:nth-child(4) .choices {
+  gap:5px!important;
+  margin:0 0 3px!important;
+}
+#exam>.panel:nth-child(4) .choice {
+  min-height:32px!important;
+  height:32px!important;
+  font-size:13px!important;
+  padding:3px!important;
+}
+#exam #questionNavigator {
+  display:block!important;
+  margin:2px 0 4px!important;
+  padding:0!important;
+  font-size:10px!important;
+}
+#exam #questionNavigator summary {
+  padding:3px 5px!important;
+  font-size:10px!important;
+  line-height:16px!important;
+  cursor:pointer;
+}
+#exam #questionGrid {
+  display:grid!important;
+  grid-template-columns:repeat(10,minmax(0,1fr))!important;
+  gap:3px!important;
+  max-height:58px!important;
+  overflow-y:auto!important;
+  padding:4px!important;
+}
+#exam #questionGrid button {
+  min-width:0!important;
+  min-height:23px!important;
+  height:23px!important;
+  padding:1px!important;
+  font-size:10px!important;
+  border-radius:4px!important;
+}
+#exam>.panel:nth-child(4) .actions {
+  gap:4px!important;
+  margin:2px 0 0!important;
+}
+#exam>.panel:nth-child(4) .actions button {
+  min-height:26px!important;
+  padding:3px 7px!important;
+  font-size:10px!important;
+}
+@media(max-width:420px) {
+  #exam .exam-timer-dock {gap:3px!important;padding:1px 4px!important}
+  #exam .exam-timer-dock .timer {min-width:55px!important;font-size:11px!important}
+  #exam .exam-timer-dock button {min-width:22px!important;padding:1px 5px!important}
+  #exam>.panel:nth-child(4) {max-height:175px!important}
+}
+
+</style>
+
+<style id="exam-focus-final-layout">
+/* Final Focus Mode layout: Individual Exam only */
+body.pdf-focus #exam:not(.hidden) {
+  position:fixed!important;
+  inset:0!important;
+  display:block!important;
+  width:100vw!important;
+  height:100dvh!important;
+  overflow:hidden!important;
+  padding:0!important;
+  margin:0!important;
+  background:#e9edf2!important;
+}
+body.pdf-focus #exam>.panel:first-child {
+  display:contents!important;
+}
+body.pdf-focus #exam .exam-timer-dock {
+  position:fixed!important;
+  z-index:100!important;
+  top:0!important;
+  left:0!important;
+  right:82px!important;
+  height:38px!important;
+  display:flex!important;
+  align-items:center!important;
+  justify-content:flex-start!important;
+  gap:5px!important;
+  padding:3px 7px!important;
+  margin:0!important;
+  background:#111827!important;
+  color:white!important;
+  border:0!important;
+  border-radius:0!important;
+  box-shadow:none!important;
+  overflow:hidden!important;
+}
+body.pdf-focus #exam .exam-timer-dock .timer {
+  min-width:0!important;
+  color:white!important;
+  font-size:12px!important;
+  line-height:20px!important;
+  font-weight:700!important;
+}
+body.pdf-focus #exam .exam-timer-dock .progress,
+body.pdf-focus #exam .exam-timer-dock button:not(#zoomOut):not(#zoomIn) {
+  display:none!important;
+}
+body.pdf-focus #exam #zoomOut,
+body.pdf-focus #exam #zoomIn {
+  display:inline-flex!important;
+  min-width:29px!important;
+  width:29px!important;
+  height:27px!important;
+  min-height:27px!important;
+  align-items:center!important;
+  justify-content:center!important;
+  padding:0!important;
+  margin:0!important;
+  font-size:17px!important;
+  color:#111!important;
+  background:#fff!important;
+}
+body.pdf-focus #exam #backToSetup {
+  display:none!important;
+}
+body.pdf-focus #exam #exitPdfFocus {
+  display:inline-flex!important;
+  position:fixed!important;
+  z-index:110!important;
+  top:5px!important;
+  right:5px!important;
+  height:27px!important;
+  min-height:27px!important;
+  padding:3px 7px!important;
+  margin:0!important;
+  font-size:10px!important;
+}
+body.pdf-focus #exam #fitWidth {
+  display:none!important;
+}
+body.pdf-focus #exam #expiredAlert {
+  display:none!important;
+}
+body.pdf-focus #exam>.panel:nth-child(3) {
+  position:fixed!important;
+  z-index:20!important;
+  top:38px!important;
+  left:0!important;
+  right:0!important;
+  bottom:calc(69px + env(safe-area-inset-bottom))!important;
+  display:flex!important;
+  flex-direction:column!important;
+  width:100%!important;
+  height:auto!important;
+  min-width:0!important;
+  min-height:0!important;
+  padding:0!important;
+  margin:0!important;
+  overflow:hidden!important;
+  border:0!important;
+  border-radius:0!important;
+  box-shadow:none!important;
+  background:#e9edf2!important;
+}
+body.pdf-focus #exam>.panel:nth-child(3)>.examtop,
+body.pdf-focus #exam>.panel:nth-child(3)>.actions {
+  display:none!important;
+}
+body.pdf-focus #exam #paperViewer {
+  display:block!important;
+  flex:1 1 auto!important;
+  width:100%!important;
+  min-width:0!important;
+  min-height:0!important;
+  max-height:none!important;
+  height:100%!important;
+  box-sizing:border-box!important;
+  padding:3px!important;
+  margin:0!important;
+  overflow:auto!important;
+  overscroll-behavior:contain!important;
+  -webkit-overflow-scrolling:touch!important;
+  background:#e9edf2!important;
+  border:0!important;
+  border-radius:0!important;
+}
+body.pdf-focus #exam .pdf-page {
+  margin-left:auto!important;
+  margin-right:auto!important;
+}
+body.pdf-focus #exam>.panel:nth-child(4) {
+  position:fixed!important;
+  z-index:80!important;
+  left:0!important;
+  right:0!important;
+  bottom:0!important;
+  height:calc(69px + env(safe-area-inset-bottom))!important;
+  min-height:0!important;
+  box-sizing:border-box!important;
+  display:flex!important;
+  flex-direction:column!important;
+  justify-content:center!important;
+  gap:3px!important;
+  padding:4px 8px calc(4px + env(safe-area-inset-bottom))!important;
+  margin:0!important;
+  overflow:hidden!important;
+  border:0!important;
+  border-top:1px solid #d7dce5!important;
+  border-radius:0!important;
+  box-shadow:0 -2px 8px rgba(0,0,0,.08)!important;
+  background:#fff!important;
+}
+body.pdf-focus #exam>.panel:nth-child(4) h2,
+body.pdf-focus #exam>.panel:nth-child(4)>p,
+body.pdf-focus #exam>.panel:nth-child(4) .actions,
+body.pdf-focus #exam #questionNavigator {
+  display:none!important;
+}
+body.pdf-focus #exam #currentLabel {
+  display:block!important;
+  flex:0 0 auto!important;
+  margin:0!important;
+  padding:0!important;
+  font-size:10px!important;
+  line-height:13px!important;
+  font-weight:700!important;
+  color:#333!important;
+}
+body.pdf-focus #exam #choices {
+  display:flex!important;
+  flex:1 1 auto!important;
+  align-items:center!important;
+  justify-content:center!important;
+  flex-wrap:nowrap!important;
+  gap:8px!important;
+  width:100%!important;
+  margin:0!important;
+  padding:0!important;
+}
+body.pdf-focus #exam #choices .choice {
+  flex:1 1 0!important;
+  min-width:0!important;
+  max-width:75px!important;
+  height:39px!important;
+  min-height:39px!important;
+  padding:3px!important;
+  margin:0!important;
+  font-size:14px!important;
+  border-radius:7px!important;
+}
+body.pdf-focus #exam>.panel:nth-child(5) {
+  display:none!important;
+}
+body.pdf-focus {
+  overflow:hidden!important;
+  touch-action:pan-x pan-y!important;
+}
+body.pdf-focus>main {
+  position:fixed!important;
+  inset:0!important;
+  width:100%!important;
+  height:100dvh!important;
+  max-width:none!important;
+  padding:0!important;
+  margin:0!important;
+}
 </style>
 </head>
 <body>
@@ -172,14 +810,16 @@ body.pdf-focus #exam>.panel:nth-child(5){display:none!important}
 <script>
 const $=id=>document.getElementById(id);
 const DB_NAME='paper-master-db',STORE='papers';
-let db,files=[],state=null,timerHandle=null,currentPaperIndex=0,paperObjectUrl=null,pdfDoc=null,pdfPage=1,pdfScale=1.25,pdfRenderTask=null,pdfLoadToken=0,pdfjsLib=null,pdfLibraryLoading=null,pdfPageObserver=null;
+let db,dbReady,files=[],state=null,timerHandle=null,currentPaperIndex=0,paperObjectUrl=null,pdfDoc=null,pdfPage=1,pdfScale=1.25,pdfRenderTask=null,pdfLoadToken=0,pdfjsLib=null,pdfLibraryLoading=null,pdfPageObserver=null;
 const APP_HISTORY_KEY='examAppRoute';
 const SCREEN_IDS=['home','setup','exam','results'];
 let currentScreen='home';
+let pdfFocusActive=false;
 function openDB(){return new Promise((resolve,reject)=>{const req=indexedDB.open(DB_NAME,1);req.onupgradeneeded=()=>{if(!req.result.objectStoreNames.contains(STORE))req.result.createObjectStore(STORE)};req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error)})}
 function dbPut(key,value){return new Promise((resolve,reject)=>{const tx=db.transaction(STORE,'readwrite');tx.objectStore(STORE).put(value,key);tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error)})}
 function dbGet(key){return new Promise((resolve,reject)=>{const tx=db.transaction(STORE,'readonly');const r=tx.objectStore(STORE).get(key);r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error)})}
 function saveState(){localStorage.setItem('paperMasterState',JSON.stringify(state))}
+
 function historyEntry(screen){return{[APP_HISTORY_KEY]:true,screen}}
 function show(id){
  currentScreen=id;
@@ -194,32 +834,48 @@ function navigateTo(id,{replace=false}={}){
  if(!SCREEN_IDS.includes(id))return;
  if(id==='exam'&&!state)id='home';
  if(id==='exam'&&state?.submitted)id='results';
+ if(id==='results'){initializeNavigation('results');return;}
+ if(id==='home'&&replace){initializeNavigation('home');return;}
+ if(id===currentScreen){show(id);return;}
+ if(currentScreen==='exam'&&id!=='exam'&&state&&!state.submitted)pauseTimer();
+ if(id==='exam'&&currentScreen!=='setup'&&currentScreen!=='exam')
+  history.pushState(historyEntry('setup'),' ',location.href);
  const entry=historyEntry(id);
  if(replace)history.replaceState(entry,'',location.href);
  else history.pushState(entry,'',location.href);
  show(id);
 }
 function initializeNavigation(screen){
- const currentEntry=history.state;
- if(currentEntry?.[APP_HISTORY_KEY]&&currentEntry.screen===screen){
-  show(screen);
-  return;
+ if(!SCREEN_IDS.includes(screen))screen='home';
+ history.replaceState(historyEntry('home'),'',location.href);
+ if(screen==='setup'){
+  history.pushState(historyEntry('setup'),'',location.href);
+ }else if(screen==='exam'){
+  history.pushState(historyEntry('setup'),'',location.href);
+  history.pushState(historyEntry('exam'),'',location.href);
+ }else if(screen==='results'){
+  history.pushState(historyEntry('results'),'',location.href);
  }
- if(screen==='exam'||screen==='results'){
-  history.replaceState(historyEntry(screen==='exam'?'setup':'home'),'',location.href);
-  history.pushState(historyEntry(screen),'',location.href);
- }else history.replaceState(historyEntry(screen),'',location.href);
  show(screen);
 }
 function renderResults(summary='Your previous examination was restored.'){
- $('resultAnswered').textContent=`${answerCount()} / ${state.count} questions answered`;
+ $('resultAnswered').textContent=answerCount()+' / '+state.count+' questions answered';
  $('resultSummary').textContent=summary;
 }
 function handlePopState(event){
+ if(pdfFocusActive){
+  pdfFocusActive=false;
+  document.body.classList.remove('pdf-focus');
+  requestAnimationFrame(()=>fitPdfWidth());
+  return;
+ }
  let destination=event.state?.[APP_HISTORY_KEY]?event.state.screen:null;
  if(!SCREEN_IDS.includes(destination)){
   destination=currentScreen==='exam'?'setup':currentScreen==='setup'?'home':'home';
   history.replaceState(historyEntry(destination),'',location.href);
+ }
+ if(currentScreen==='exam'&&destination!=='exam'&&state&&!state.submitted){
+  pauseTimer();
  }
  if(destination==='exam'&&!state){
   destination='home';
@@ -231,7 +887,7 @@ function handlePopState(event){
  }
  if(state?.submitted&&destination==='exam'){
   destination='home';
-  history.replaceState(historyEntry(destination),'',location.href);
+  history.replaceState(historyEntry('home'),' ',location.href);
  }
  show(destination);
  if(destination==='results'&&state)renderResults();
@@ -247,7 +903,7 @@ function answerCount(){return Object.values(state.answers).filter(Boolean).lengt
 function render(){
  const n=state.count,current=state.current;
  $('examTitle').textContent=state.name;$('examMeta').textContent=`${n} questions · ${state.duration} minutes`;
- $('timer').textContent=formatTime(state.deadline-Date.now());$('answeredCount').textContent=`${answerCount()} of ${n} answered`;
+ $('timer').textContent=formatTime(state.paused?state.remainingMs:state.deadline-Date.now());$('answeredCount').textContent=`${answerCount()} of ${n} answered`;
  $('currentLabel').textContent=`Question ${current} of ${n}`;$('questionHeading').textContent=`Question ${current}`;
  $('progressBar').style.width=(answerCount()/n*100)+'%';$('choices').innerHTML='';
  ['A','B','C','D','E'].forEach(letter=>{if(letter==='E'&&!state.useE)return;const b=document.createElement('button');b.className='choice'+(state.answers[current]===letter?' selected':'');b.textContent=letter;b.onclick=()=>{state.answers[current]=letter;if(current<n)state.current=current+1;saveState();render()};$('choices').appendChild(b)});
@@ -278,28 +934,35 @@ async function renderPdfCanvas(pageNumber,container){
  if(!pdfDoc||!container||container.dataset.rendered==="yes"||container.dataset.rendering==="yes")return;
  const token=pdfLoadToken,scale=pdfScale;
  container.dataset.rendering="yes";
- let canvas=null;
+ let canvas=null,task=null;
  try{
   const page=await pdfDoc.getPage(pageNumber);
   if(token!==pdfLoadToken||!container.isConnected||scale!==pdfScale)return;
   const cssViewport=page.getViewport({scale});
   const cssArea=cssViewport.width*cssViewport.height;
-  const dpr=Math.min(window.devicePixelRatio||1,1.35,Math.sqrt(1400000/Math.max(1,cssArea)));
+  const dpr=Math.min(window.devicePixelRatio||1,2.5,Math.sqrt(4000000/Math.max(1,cssArea)));
   const renderViewport=page.getViewport({scale:scale*dpr});
   canvas=document.createElement("canvas");
   canvas.width=Math.ceil(renderViewport.width);
   canvas.height=Math.ceil(renderViewport.height);
-  const ctx=canvas.getContext("2d",{alpha:false});
-  if(!ctx)throw new Error("Canvas context unavailable");
-  ctx.fillStyle="#ffffff";
-  ctx.fillRect(0,0,canvas.width,canvas.height);
   canvas.style.width=cssViewport.width+"px";
   canvas.style.height=cssViewport.height+"px";
+  canvas.style.background="#fff";
+  const ctx=canvas.getContext("2d",{alpha:false});
+  if(!ctx)throw new Error("Canvas context unavailable");
+  ctx.fillStyle="#fff";
+  ctx.fillRect(0,0,canvas.width,canvas.height);
   container.style.width=cssViewport.width+"px";
   container.style.maxWidth="none";
   container.innerHTML="";
   container.appendChild(canvas);
-  await page.render({canvasContext:ctx,viewport:renderViewport}).promise;
+  task=page.render({
+   canvasContext:ctx,
+   viewport:renderViewport,
+   background:"rgb(255,255,255)"
+  });
+  container._pdfRenderTask=task;
+  await task.promise;
   if(token!==pdfLoadToken||!container.isConnected||scale!==pdfScale){
    container.dataset.rendered="";
    canvas.remove();
@@ -309,8 +972,10 @@ async function renderPdfCanvas(pageNumber,container){
  }catch(error){
   if(canvas)canvas.remove();
   container.dataset.rendered="";
-  if(error.name!=="RenderingCancelledException")console.warn("PDF page render failed:",error);
+  if(error.name!=="RenderingCancelledException")
+   console.warn("PDF page render failed:",error);
  }finally{
+  if(container._pdfRenderTask===task)container._pdfRenderTask=null;
   delete container.dataset.rendering;
   if(token===pdfLoadToken&&container.isConnected&&scale!==pdfScale&&container.dataset.rendered!=="yes"){
    renderPdfCanvas(pageNumber,container);
@@ -346,6 +1011,7 @@ function buildPdfPages(){
  }
  pdfPage=1;
  renderPdfPage();
+ requestAnimationFrame(()=>fitPdfWidth());
 }
 async function changePdfScale(delta){
  if(!pdfDoc)return;
@@ -353,6 +1019,7 @@ async function changePdfScale(delta){
  const viewer=$('paperViewer');
  const boxes=[...viewer.querySelectorAll('.pdf-page')];
  for(const box of boxes){
+  if(box._pdfRenderTask)box._pdfRenderTask.cancel();
   box.dataset.rendered='';
   box.innerHTML='<div class="pdf-page-placeholder" style="height:420px">Updating page…</div>';
  }
@@ -366,12 +1033,12 @@ async function changePdfScale(delta){
 async function fitPdfWidth(){
  if(!pdfDoc)return;
  const viewer=$('paperViewer');
+ await new Promise(requestAnimationFrame);
  const page=await pdfDoc.getPage(pdfPage);
  const base=page.getViewport({scale:1});
  const style=getComputedStyle(viewer);
- const available=viewer.clientWidth-
-  parseFloat(style.paddingLeft)-parseFloat(style.paddingRight);
- if(available<=0)return;
+ const available=viewer.clientWidth-parseFloat(style.paddingLeft)-parseFloat(style.paddingRight)-2;
+ if(available<=0||!base.width)return;
  pdfScale=Math.max(.25,Math.min(3,available/base.width));
  await changePdfScale(0);
  viewer.scrollLeft=0;
@@ -380,6 +1047,10 @@ async function renderPaper(){
  if(!state)return;
  const token=++pdfLoadToken,record=await dbGet('file-'+currentPaperIndex),viewer=$('paperViewer');
  if(token!==pdfLoadToken)return;
+ if(pdfPageObserver)pdfPageObserver.disconnect();
+ viewer.querySelectorAll('.pdf-page').forEach(box=>{
+  if(box._pdfRenderTask)box._pdfRenderTask.cancel();
+ });
  if(paperObjectUrl)URL.revokeObjectURL(paperObjectUrl);
  paperObjectUrl=null;pdfDoc=null;viewer.innerHTML='';$('pdfControls').classList.add('hidden');
  if(!record){viewer.textContent='No paper file available.';return}
@@ -397,7 +1068,9 @@ async function renderPaper(){
      cMapUrl:appAsset('./vendor/pdfjs/cmaps/'),
      cMapPacked:true,
      standardFontDataUrl:appAsset('./vendor/pdfjs/standard_fonts/'),
-     wasmUrl:appAsset('./vendor/pdfjs/wasm/')
+     wasmUrl:appAsset('./vendor/pdfjs/wasm/'),
+     isOffscreenCanvasSupported:false,
+     isImageDecoderSupported:false
     }).promise;if(token!==pdfLoadToken)return;
     pdfPage=1;pdfScale=1.0;$('pdfControls').classList.remove('hidden');status.remove();buildPdfPages();return;
    }catch(err){console.warn('PDF.js preview failed:',err);pdfDoc=null;$('pdfControls').classList.add('hidden')}
@@ -418,15 +1091,60 @@ async function prepareShare(){
  alert('Your answer list and paper files have been downloaded. Attach them in ChatGPT or Gemini.');
 }
 function downloadBlob(blob,name){const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1500)}
-function expire(){if(state.submitted)return;state.submitted=true;saveState();clearInterval(timerHandle);$('expiredAlert').classList.remove('hidden');$('timer').textContent='00:00:00';$('finishBtn').textContent='Share exam now';show(currentScreen)}
-function tick(){if(!state||state.submitted)return;const remaining=state.deadline-Date.now();$('timer').textContent=formatTime(remaining);if(remaining<=0)expire()}
-function startTimer(){clearInterval(timerHandle);tick();timerHandle=setInterval(tick,500)}
+
+function expire(){
+ if(!state||state.submitted)return;
+ state.submitted=true;
+ state.paused=false;
+ state.remainingMs=0;
+ saveState();
+ clearInterval(timerHandle);
+ timerHandle=null;
+ $('expiredAlert').classList.remove('hidden');
+ $('timer').textContent='00:00:00';
+ $('finishBtn').textContent='Share exam now';
+ show(currentScreen);
+}
+function pauseTimer(){
+ if(!state||state.submitted||state.paused)return;
+ const remaining=Math.max(0,state.deadline-Date.now());
+ clearInterval(timerHandle);
+ timerHandle=null;
+ if(remaining<=0){
+  expire();
+  return;
+ }
+ state.remainingMs=remaining;
+ state.paused=true;
+ state.deadline=Date.now()+remaining;
+ saveState();
+ $('timer').textContent=formatTime(remaining);
+}
+function tick(){
+ if(!state||state.submitted||state.paused)return;
+ const remaining=state.deadline-Date.now();
+ $('timer').textContent=formatTime(remaining);
+ if(remaining<=0)expire();
+}
+function startTimer(){
+ if(!state||state.submitted)return;
+ clearInterval(timerHandle);
+ timerHandle=null;
+ if(state.paused){
+  state.deadline=Date.now()+Math.max(0,state.remainingMs||0);
+  state.paused=false;
+  saveState();
+ }
+ tick();
+ if(!state.submitted)timerHandle=setInterval(tick,500);
+}
+
 $('individualMode').onclick=()=>navigateTo('setup');
 $('groupMode').onclick=()=>{location.href='http://127.0.0.1:3000/host'};
 $('backHome').onclick=()=>navigateTo('home',{replace:true});
 $('resumeExam').onclick=()=>{if(!state)return;if(state.submitted){renderResults();navigateTo('results')}else{navigateTo('exam');render();renderPaper();if(!timerHandle)startTimer()}};
 $('returnExam').onclick=()=>{if(!state)return;if(state.submitted){renderResults();navigateTo('results')}else{navigateTo('exam');render();renderPaper();if(!timerHandle)startTimer()}};
-$('backToSetup').onclick=()=>navigateTo('setup',{replace:true});
+$('backToSetup').onclick=()=>history.back();
 $('resultsHome').onclick=()=>navigateTo('home',{replace:true});
 $('paperFiles').addEventListener('change',e=>{files=Array.from(e.target.files||[]);$('fileList').textContent=files.length?files.map(f=>`${f.name} (${(f.size/1024/1024).toFixed(1)} MB)`).join(' · '):'No paper selected yet.'});
 $('startBtn').onclick=async()=>{
@@ -434,9 +1152,9 @@ $('startBtn').onclick=async()=>{
  if(state&&!state.submitted&&!confirm('Starting a new examination will replace your active attempt. Continue?'))return;
  if(!files.length){alert('Please upload your original examination paper first.');return}
  if(!Number.isInteger(count)||count<1||count>300||!Number.isFinite(duration)||duration<1||duration>600){alert('Enter a valid question count and duration.');return}
- try{for(let i=0;i<files.length;i++)await dbPut('file-'+i,{blob:files[i],name:files[i].name,type:files[i].type})}
+ try{await dbReady;for(let i=0;i<files.length;i++)await dbPut('file-'+i,{blob:files[i],name:files[i].name,type:files[i].type})}
  catch(e){alert('The paper could not be saved on this device. Try a smaller file or check available storage.');return}
- currentPaperIndex=0;state={name:$('examName').value.trim()||'My examination',count,duration,fileCount:files.length,answers:{},current:1,deadline:Date.now()+duration*60000,submitted:false};
+ currentPaperIndex=0;state={name:$('examName').value.trim()||'My examination',count,duration,fileCount:files.length,answers:{},current:1,deadline:Date.now()+duration*60000,remainingMs:duration*60000,paused:false,submitted:false};
  saveState();$('expiredAlert').classList.add('hidden');navigateTo('exam');render();await renderPaper();startTimer();
 };
 $('paperPrev').onclick=()=>{if(currentPaperIndex>0){currentPaperIndex--;renderPaper()}};
@@ -445,16 +1163,251 @@ $('pdfPrev').onclick=()=>{if(pdfDoc&&pdfPage>1){pdfPage--;renderPdfPage()}};
 $('pdfNext').onclick=()=>{if(pdfDoc&&pdfPage<pdfDoc.numPages){pdfPage++;renderPdfPage()}};
 $('zoomIn').onclick=()=>changePdfScale(.15);
 $('zoomOut').onclick=()=>changePdfScale(-.15);
-$('fitWidth').onclick=async()=>{document.body.classList.add('pdf-focus');await new Promise(requestAnimationFrame);await fitPdfWidth()};$('exitPdfFocus').onclick=async()=>{document.body.classList.remove('pdf-focus');await new Promise(requestAnimationFrame);await fitPdfWidth()};
+$('fitWidth').onclick=async()=>{
+ if(!pdfDoc)return;
+ if(!pdfFocusActive){
+  pdfFocusActive=true;
+  history.pushState({...history.state,pdfFocus:true},'',location.href);
+ }
+ document.body.classList.add('pdf-focus');
+ await new Promise(requestAnimationFrame);
+ await fitPdfWidth();
+};
+$('exitPdfFocus').onclick=()=>{
+ if(pdfFocusActive)history.back();
+ else document.body.classList.remove('pdf-focus');
+};
 $('prevBtn').onclick=()=>{if(state.current>1){state.current--;saveState();render()}};
 $('nextBtn').onclick=()=>{if(state.current<state.count){state.current++;saveState();render()}};
 $('clearBtn').onclick=()=>{delete state.answers[state.current];saveState();render()};
-$('finishBtn').onclick=async()=>{if(!state.submitted&&!confirm('Finish this examination now?'))return;state.submitted=true;saveState();clearInterval(timerHandle);renderResults('Your answer list is ready to share. You can record your score after checking it separately.');navigateTo('results');await prepareShare()};
+$('finishBtn').onclick=async()=>{if(!state.submitted&&!confirm('Finish this examination now?'))return;state.submitted=true;state.paused=false;state.remainingMs=0;saveState();clearInterval(timerHandle);timerHandle=null;renderResults('Your answer list is ready to share. You can record your score after checking it separately.');navigateTo('results');await prepareShare()};
 $('shareExpired').onclick=prepareShare;$('shareAgain').onclick=prepareShare;
 $('saveScore').onclick=()=>{const score=$('score').value,outof=$('scoreOutOf').value;if(score===''||outof===''||Number(outof)<=0||Number(score)<0||Number(score)>Number(outof)){alert('Enter a valid score and total.');return}localStorage.setItem('paperMasterLastScore',`${score}/${outof}`);$('scoreSaved').textContent=`Saved score: ${score} / ${outof}`};
 $('newExam').onclick=()=>{if(!confirm('Start a new examination? The current attempt will be replaced.'))return;clearInterval(timerHandle);timerHandle=null;localStorage.removeItem('paperMasterState');state=null;files=[];currentPaperIndex=0;$('paperFiles').value='';$('fileList').textContent='No paper selected yet.';navigateTo('home',{replace:true})};
-(async()=>{try{db=await openDB();const saved=localStorage.getItem('paperMasterState');if(saved){state=JSON.parse(saved);currentPaperIndex=0;if(state.submitted){renderResults();initializeNavigation('results')}else{initializeNavigation('exam');render();await renderPaper();startTimer()}}else initializeNavigation('home')}catch(e){console.error(e);alert('Local storage could not be initialized in this browser.')}})();
+initializeNavigation('home');
+dbReady=openDB().then(opened=>{db=opened;return opened});
+(async()=>{
+ try{
+  await dbReady;
+  const saved=localStorage.getItem('paperMasterState');
+  if(saved){
+   state=JSON.parse(saved);
+   currentPaperIndex=0;
+   if(!state.submitted){
+    const remaining=state.paused===true&&Number.isFinite(state.remainingMs)?state.remainingMs:state.deadline-Date.now();
+    state.remainingMs=Math.max(0,remaining);
+    state.paused=true;
+    state.deadline=Date.now()+state.remainingMs;
+    saveState();
+   }
+   if(state.submitted){
+    renderResults();
+    initializeNavigation('results');
+   }else{
+    initializeNavigation('exam');
+    render();
+    if(state.remainingMs<=0)expire();
+    renderPaper().catch(error=>console.error('PDF restore failed:',error));
+   }
+  }
+ }catch(e){
+  console.error(e);
+  alert('Local storage could not be initialized in this browser.');
+ }
+})();
 if('serviceWorker'in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('./service-worker.js',{scope:'./'}).catch(error=>console.error('Offline app setup failed:',error)))}
+</script>
+<script>
+
+(function(){
+  const exam=document.getElementById('exam');
+  if(!exam || exam.dataset.individualLayout==='v1') return;
+
+  const get=id=>document.getElementById(id);
+  const dock=exam.querySelector('.exam-timer-dock');
+  const answerPanel=exam.children[3];
+  const answerActions=answerPanel && answerPanel.querySelector('.actions');
+  const actionGroup=answerActions && answerActions.querySelector('div');
+
+  if(!dock || !answerPanel || !answerActions || !actionGroup) {
+    console.error('Individual exam layout setup stopped: expected elements not found.');
+    return;
+  }
+
+  /* Move only individual-exam controls into their new positions. */
+  ['zoomOut','zoomIn','fitWidth','exitPdfFocus','backToSetup'].forEach(id=>{
+    const element=get(id);
+    if(element) dock.appendChild(element);
+  });
+
+  const currentLabel=get('currentLabel');
+  if(currentLabel) actionGroup.insertBefore(currentLabel,actionGroup.firstChild);
+
+  const finish=get('finishBtn');
+  if(finish) answerActions.appendChild(finish);
+
+  const focusButton=get('fitWidth');
+  if(focusButton) focusButton.textContent='Focus';
+
+  const exitButton=get('exitPdfFocus');
+  if(exitButton) exitButton.textContent='Exit';
+
+  exam.dataset.individualLayout='v1';
+
+  /* Two-finger pinch zoom, using the existing PDF scale/render function. */
+  const viewer=get('paperViewer');
+  if(viewer && !viewer.dataset.pinchEnabled){
+    viewer.dataset.pinchEnabled='yes';
+    let startDistance=0;
+    let busy=false;
+
+    const distance=touches=>{
+      const dx=touches[0].clientX-touches[1].clientX;
+      const dy=touches[0].clientY-touches[1].clientY;
+      return Math.hypot(dx,dy);
+    };
+
+    viewer.addEventListener('touchstart',event=>{
+      if(event.touches.length===2){
+        startDistance=distance(event.touches);
+      }
+    },{passive:true});
+
+    viewer.addEventListener('touchmove',event=>{
+      if(event.touches.length!==2 || !startDistance) return;
+      event.preventDefault();
+
+      const nextDistance=distance(event.touches);
+      const change=nextDistance-startDistance;
+
+      if(Math.abs(change)<32 || busy) return;
+
+      startDistance=nextDistance;
+      const zoomChange=change>0 ? .15 : -.15;
+
+      if(typeof window.changePdfScale==='function'){
+        busy=true;
+        Promise.resolve(window.changePdfScale(zoomChange))
+          .catch(error=>console.warn('Pinch zoom could not complete:',error))
+          .finally(()=>{busy=false});
+      }
+    },{passive:false});
+
+    const resetPinch=()=>{startDistance=0;busy=false};
+    viewer.addEventListener('touchend',event=>{
+      if(event.touches.length<2) resetPinch();
+    },{passive:true});
+    viewer.addEventListener('touchcancel',resetPinch,{passive:true});
+  }
+})();
+
+</script>
+<script>
+
+(function(){
+  const exam=document.getElementById('exam');
+  if(!exam)return;
+  const nav=document.getElementById('questionNavigator');
+  const choices=document.getElementById('choices');
+  if(nav&&choices&&nav.parentElement!==choices.parentElement){
+    choices.insertAdjacentElement('afterend',nav);
+  }
+  const fit=document.getElementById('fitWidth');
+  if(fit)fit.textContent='Fit';
+  const back=document.getElementById('backToSetup');
+  if(back)back.textContent='Back';
+})();
+
+</script>
+
+<script>
+/* EXAM_FOCUS_FINAL_PINCH: pinch zoom applies to PDF only */
+(function(){
+  const exam=document.getElementById('exam');
+  const viewer=document.getElementById('paperViewer');
+  const dock=exam?.querySelector('.exam-timer-dock');
+  const timer=document.getElementById('timer');
+  const zoomOut=document.getElementById('zoomOut');
+  const zoomIn=document.getElementById('zoomIn');
+  const label=document.getElementById('currentLabel');
+  const choices=document.getElementById('choices');
+  const answerPanel=choices?.closest('.panel');
+
+  if(!exam||!viewer||!dock||!timer||!zoomOut||!zoomIn)return;
+
+  /* Keep timer and PDF zoom buttons together in the top bar. */
+  dock.insertBefore(timer,dock.firstChild);
+  dock.appendChild(zoomOut);
+  dock.appendChild(zoomIn);
+
+  /* Keep the question number immediately above the answer choices. */
+  if(label&&answerPanel&&choices){
+    answerPanel.insertBefore(label,choices);
+  }
+
+  /* Disable browser page pinch only while Focus Mode is active. */
+  const viewport=document.querySelector('meta[name="viewport"]');
+  if(viewport&&!viewport.dataset.examOriginalViewport){
+    viewport.dataset.examOriginalViewport=viewport.content;
+  }
+  function updateViewport(){
+    if(!viewport)return;
+    if(document.body.classList.contains('pdf-focus')){
+      viewport.content='width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover';
+    }else if(viewport.dataset.examOriginalViewport){
+      viewport.content=viewport.dataset.examOriginalViewport;
+    }
+  }
+  new MutationObserver(updateViewport).observe(document.body,{
+    attributes:true,attributeFilter:['class']
+  });
+  updateViewport();
+
+  /* Two-finger gesture changes PDF scale, never the whole page. */
+  if(viewer.dataset.examPinchReady==='yes')return;
+  viewer.dataset.examPinchReady='yes';
+
+  let baseDistance=0;
+  function distance(touches){
+    const dx=touches[0].clientX-touches[1].clientX;
+    const dy=touches[0].clientY-touches[1].clientY;
+    return Math.hypot(dx,dy);
+  }
+
+  viewer.addEventListener('touchstart',function(e){
+    if(e.touches.length===2){
+      baseDistance=distance(e.touches);
+      if(e.cancelable)e.preventDefault();
+    }else{
+      baseDistance=0;
+    }
+  },{passive:false});
+
+  viewer.addEventListener('touchmove',function(e){
+    if(!document.body.classList.contains('pdf-focus')||
+       e.touches.length!==2||!baseDistance)return;
+
+    if(e.cancelable)e.preventDefault();
+    const next=distance(e.touches);
+    const ratio=next/baseDistance;
+
+    if(ratio>1.07){
+      baseDistance=next;
+      if(typeof changePdfScale==='function')changePdfScale(0.12);
+    }else if(ratio<0.93){
+      baseDistance=next;
+      if(typeof changePdfScale==='function')changePdfScale(-0.12);
+    }
+  },{passive:false});
+
+  viewer.addEventListener('touchend',function(e){
+    if(e.touches.length<2)baseDistance=0;
+  },{passive:false});
+
+  viewer.addEventListener('touchcancel',function(){
+    baseDistance=0;
+  },{passive:true});
+})();
 </script>
 </body>
 </html>
