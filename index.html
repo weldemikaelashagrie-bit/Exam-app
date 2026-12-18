@@ -952,6 +952,81 @@ body.pdf-focus #exam #exitPdfFocus{
   margin-right:auto !important;
 }
 
+
+/* EXAM_READER_ROOT_CAUSE_FIX_V3 */
+
+/* Make the PDF stack visually and geometrically continuous. */
+#exam #paperViewer {
+  display: block !important;
+  overflow-x: auto !important;
+  overflow-y: auto !important;
+  touch-action: pan-x pan-y !important;
+  -webkit-overflow-scrolling: touch !important;
+  overscroll-behavior: contain !important;
+  background: #fff !important;
+  gap: 0 !important;
+}
+
+#exam #paperViewer .pdf-page {
+  display: block !important;
+  position: relative !important;
+  flex: none !important;
+  width: max-content !important;
+  margin: 0 auto !important;
+  padding: 0 !important;
+  border: 0 !important;
+  outline: 0 !important;
+  box-shadow: none !important;
+  background: #fff !important;
+  line-height: 0 !important;
+  font-size: 0 !important;
+  box-sizing: border-box !important;
+  max-width: none !important;
+}
+
+#exam #paperViewer .pdf-page canvas {
+  display: block !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  background: #fff !important;
+  vertical-align: top !important;
+  max-width: none !important;
+}
+
+#exam #paperViewer .pdf-page-placeholder {
+  display: block !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  background: #fff !important;
+  box-sizing: border-box !important;
+}
+
+/* Exit button is moved outside the timer dock by the script below. */
+#exitPdfFocus {
+  display: none !important;
+  position: fixed !important;
+  top: calc(5px + env(safe-area-inset-top)) !important;
+  right: calc(5px + env(safe-area-inset-right)) !important;
+  left: auto !important;
+  bottom: auto !important;
+  z-index: 99999 !important;
+  min-width: 48px !important;
+  min-height: 32px !important;
+  height: 32px !important;
+  margin: 0 !important;
+  padding: 4px 10px !important;
+  pointer-events: auto !important;
+}
+
+body.pdf-focus #exitPdfFocus {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+}
+
 </style>
 </head>
 <body>
@@ -1685,5 +1760,16 @@ if('serviceWorker'in navigator){window.addEventListener('load',()=>navigator.ser
  },{passive:true});
 })();
 </script>
+
+<script>
+/* EXAM_READER_ROOT_CAUSE_FIX_V3 */
+(function () {
+  const exit = document.getElementById('exitPdfFocus');
+  if (exit && exit.parentElement !== document.body) {
+    document.body.appendChild(exit);
+  }
+})();
+</script>
+
 </body>
 </html>
