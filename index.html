@@ -751,6 +751,27 @@ body.pdf-focus>main {
   padding:0!important;
   margin:0!important;
 }
+
+/* Stable two-axis PDF reader scrolling */
+body.pdf-focus #exam #paperViewer {
+  overflow-x:auto!important;
+  overflow-y:auto!important;
+  touch-action:pan-x pan-y!important;
+  overscroll-behavior:contain!important;
+  -webkit-overflow-scrolling:touch!important;
+}
+body.pdf-focus #exam #paperViewer .pdf-page {
+  width:max-content!important;
+  min-width:100%!important;
+  max-width:none!important;
+  margin-left:auto!important;
+  margin-right:auto!important;
+  box-sizing:border-box!important;
+}
+body.pdf-focus #exam #paperViewer canvas {
+  display:block!important;
+  max-width:none!important;
+}
 </style>
 </head>
 <body>
@@ -1015,20 +1036,50 @@ function buildPdfPages(){
 }
 async function changePdfScale(delta){
  if(!pdfDoc)return;
- pdfScale=Math.max(.25,Math.min(3,pdfScale+delta));
+
+ const nextScale=Math.max(.25,Math.min(3,pdfScale+delta));
+ if(delta!==0 && Math.abs(nextScale-pdfScale)<0.001)return;
+
  const viewer=$('paperViewer');
+ const oldTop=viewer.scrollTop;
+ const oldLeft=viewer.scrollLeft;
  const boxes=[...viewer.querySelectorAll('.pdf-page')];
+
+ pdfScale=nextScale;
+
+ /* Cancel previous drawing tasks before replacing their canvases. */
+ const pending=[];
  for(const box of boxes){
-  if(box._pdfRenderTask)box._pdfRenderTask.cancel();
+  const task=box._pdfRenderTask;
+  if(task){
+   try{task.cancel()}catch(e){}
+   if(task.promise)pending.push(task.promise.catch(()=>{}));
+  }
+ }
+
+ await Promise.all(pending);
+ await new Promise(requestAnimationFrame);
+
+ for(const box of boxes){
   box.dataset.rendered='';
+  delete box.dataset.rendering;
   box.innerHTML='<div class="pdf-page-placeholder" style="height:420px">Updating page…</div>';
  }
+
+ /* Redraw visible pages and nearby pages; the observer handles the rest. */
  const rect=viewer.getBoundingClientRect();
  const nearby=boxes.filter(box=>{
   const r=box.getBoundingClientRect();
-  return r.bottom>=rect.top-250&&r.top<=rect.bottom+250;
+  return r.bottom>=rect.top-350 && r.top<=rect.bottom+350;
  });
- await Promise.all(nearby.map(box=>renderPdfCanvas(Number(box.dataset.page),box)));
+
+ await Promise.all(nearby.map(box=>
+  renderPdfCanvas(Number(box.dataset.page),box)
+ ));
+
+ /* Keep the reader at approximately the same position after zooming. */
+ viewer.scrollTop=Math.min(oldTop,Math.max(0,viewer.scrollHeight-viewer.clientHeight));
+ viewer.scrollLeft=Math.min(oldLeft,Math.max(0,viewer.scrollWidth-viewer.clientWidth));
 }
 async function fitPdfWidth(){
  if(!pdfDoc)return;
@@ -1274,7 +1325,7 @@ if('serviceWorker'in navigator){window.addEventListener('load',()=>navigator.ser
     },{passive:true});
 
     viewer.addEventListener('touchmove',event=>{
-      if(event.touches.length!==2 || !startDistance) return;
+      if(document.body.classList.contains("pdf-focus") || event.touches.length!==2 || !startDistance) return;
       event.preventDefault();
 
       const nextDistance=distance(event.touches);
@@ -1321,92 +1372,82 @@ if('serviceWorker'in navigator){window.addEventListener('load',()=>navigator.ser
 </script>
 
 <script>
-/* EXAM_FOCUS_FINAL_PINCH: pinch zoom applies to PDF only */
+/* EXAM_FOCUS_FINAL_PINCH: single smooth PDF pinch handler */
 (function(){
-  const exam=document.getElementById('exam');
-  const viewer=document.getElementById('paperViewer');
-  const dock=exam?.querySelector('.exam-timer-dock');
-  const timer=document.getElementById('timer');
-  const zoomOut=document.getElementById('zoomOut');
-  const zoomIn=document.getElementById('zoomIn');
-  const label=document.getElementById('currentLabel');
-  const choices=document.getElementById('choices');
-  const answerPanel=choices?.closest('.panel');
+ const viewer=document.getElementById('paperViewer');
+ if(!viewer || viewer.dataset.examPinchReady==='fixed')return;
+ viewer.dataset.examPinchReady='fixed';
 
-  if(!exam||!viewer||!dock||!timer||!zoomOut||!zoomIn)return;
+ let startDistance=0;
+ let startScale=1;
+ let previewScale=1;
+ let pinching=false;
 
-  /* Keep timer and PDF zoom buttons together in the top bar. */
-  dock.insertBefore(timer,dock.firstChild);
-  dock.appendChild(zoomOut);
-  dock.appendChild(zoomIn);
+ const distance=touches=>{
+  const dx=touches[0].clientX-touches[1].clientX;
+  const dy=touches[0].clientY-touches[1].clientY;
+  return Math.hypot(dx,dy);
+ };
 
-  /* Keep the question number immediately above the answer choices. */
-  if(label&&answerPanel&&choices){
-    answerPanel.insertBefore(label,choices);
-  }
-
-  /* Disable browser page pinch only while Focus Mode is active. */
-  const viewport=document.querySelector('meta[name="viewport"]');
-  if(viewport&&!viewport.dataset.examOriginalViewport){
-    viewport.dataset.examOriginalViewport=viewport.content;
-  }
-  function updateViewport(){
-    if(!viewport)return;
-    if(document.body.classList.contains('pdf-focus')){
-      viewport.content='width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover';
-    }else if(viewport.dataset.examOriginalViewport){
-      viewport.content=viewport.dataset.examOriginalViewport;
-    }
-  }
-  new MutationObserver(updateViewport).observe(document.body,{
-    attributes:true,attributeFilter:['class']
+ const clearPreview=()=>{
+  viewer.querySelectorAll('.pdf-page').forEach(page=>{
+   page.style.transform='';
+   page.style.transformOrigin='';
   });
-  updateViewport();
+ };
 
-  /* Two-finger gesture changes PDF scale, never the whole page. */
-  if(viewer.dataset.examPinchReady==='yes')return;
-  viewer.dataset.examPinchReady='yes';
+ const finishPinch=()=>{
+  if(!pinching)return;
+  pinching=false;
+  const finalScale=previewScale;
+  const initialScale=startScale;
+  startDistance=0;
+  clearPreview();
 
-  let baseDistance=0;
-  function distance(touches){
-    const dx=touches[0].clientX-touches[1].clientX;
-    const dy=touches[0].clientY-touches[1].clientY;
-    return Math.hypot(dx,dy);
+  if(Math.abs(finalScale-initialScale)>=0.01){
+   changePdfScale(finalScale-initialScale)
+    .catch(error=>console.warn('PDF zoom update failed:',error));
   }
+ };
 
-  viewer.addEventListener('touchstart',function(e){
-    if(e.touches.length===2){
-      baseDistance=distance(e.touches);
-      if(e.cancelable)e.preventDefault();
-    }else{
-      baseDistance=0;
-    }
-  },{passive:false});
+ viewer.addEventListener('touchstart',event=>{
+  if(!document.body.classList.contains('pdf-focus'))return;
+  if(event.touches.length===2 && typeof pdfScale==='number'){
+   startDistance=distance(event.touches);
+   startScale=pdfScale;
+   previewScale=pdfScale;
+   pinching=true;
+   if(event.cancelable)event.preventDefault();
+  }
+ },{passive:false});
 
-  viewer.addEventListener('touchmove',function(e){
-    if(!document.body.classList.contains('pdf-focus')||
-       e.touches.length!==2||!baseDistance)return;
+ viewer.addEventListener('touchmove',event=>{
+  if(!pinching || event.touches.length!==2 ||
+     !document.body.classList.contains('pdf-focus'))return;
 
-    if(e.cancelable)e.preventDefault();
-    const next=distance(e.touches);
-    const ratio=next/baseDistance;
+  if(event.cancelable)event.preventDefault();
 
-    if(ratio>1.07){
-      baseDistance=next;
-      if(typeof changePdfScale==='function')changePdfScale(0.12);
-    }else if(ratio<0.93){
-      baseDistance=next;
-      if(typeof changePdfScale==='function')changePdfScale(-0.12);
-    }
-  },{passive:false});
+  const ratio=distance(event.touches)/Math.max(1,startDistance);
+  previewScale=Math.max(.25,Math.min(3,startScale*ratio));
 
-  viewer.addEventListener('touchend',function(e){
-    if(e.touches.length<2)baseDistance=0;
-  },{passive:false});
+  const visualScale=previewScale/startScale;
+  viewer.querySelectorAll('.pdf-page').forEach(page=>{
+   page.style.transformOrigin='top left';
+   page.style.transform='scale('+visualScale+')';
+  });
+ },{passive:false});
 
-  viewer.addEventListener('touchcancel',function(){
-    baseDistance=0;
-  },{passive:true});
+ viewer.addEventListener('touchend',event=>{
+  if(pinching && event.touches.length<2)finishPinch();
+ },{passive:true});
+
+ viewer.addEventListener('touchcancel',()=>{
+  if(pinching){
+   pinching=false;
+   startDistance=0;
+   clearPreview();
+  }
+ },{passive:true});
 })();
 </script>
 </body>
