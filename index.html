@@ -1684,7 +1684,7 @@ if('serviceWorker'in navigator){window.addEventListener('load',()=>navigator.ser
 </script>
 
 <script>
-/* EXAM_FOCUS_FINAL_PINCH: single smooth PDF pinch handler */
+/* EXAM_FOCUS_FINAL_PINCH_V2: continuous pages during pinch zoom */
 (function(){
  const viewer=document.getElementById('paperViewer');
  if(!viewer || viewer.dataset.examPinchReady==='fixed')return;
@@ -1741,9 +1741,14 @@ if('serviceWorker'in navigator){window.addEventListener('load',()=>navigator.ser
   previewScale=Math.max(.25,Math.min(3,startScale*ratio));
 
   const visualScale=previewScale/startScale;
+  let verticalOffset=0;
+
   viewer.querySelectorAll('.pdf-page').forEach(page=>{
    page.style.transformOrigin='top left';
-   page.style.transform='scale('+visualScale+')';
+   page.style.transform=
+    'translate3d(0,'+verticalOffset+'px,0) scale('+visualScale+')';
+
+   verticalOffset+=page.offsetHeight*(visualScale-1);
   });
  },{passive:false});
 
