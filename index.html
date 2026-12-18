@@ -274,6 +274,68 @@ body.pdf-focus #paperViewer{padding:4px}
  max-width:none!important;
 }
 
+
+/* EXAM_CONTINUOUS_PAGES_EXIT_FIX_V2 */
+
+/* Continuous PDF page stack */
+#exam #paperViewer {
+  display: block !important;
+  overflow-x: auto !important;
+  overflow-y: auto !important;
+  -webkit-overflow-scrolling: touch !important;
+  overscroll-behavior: contain !important;
+}
+
+#exam #paperViewer .pdf-page {
+  display: block !important;
+  flex: none !important;
+  position: relative !important;
+  margin: 0 auto !important;
+  padding: 0 !important;
+  border: 0 !important;
+  line-height: 0 !important;
+  font-size: 0 !important;
+  box-sizing: border-box !important;
+  max-width: none !important;
+}
+
+#exam #paperViewer .pdf-page canvas {
+  display: block !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  vertical-align: top !important;
+  max-width: none !important;
+}
+
+#exam #paperViewer .pdf-page-placeholder {
+  margin: 0 !important;
+  padding: 0 !important;
+  box-sizing: border-box !important;
+}
+
+/* Independent Focus Mode Exit control */
+#exam #exitPdfFocus {
+  display: none !important;
+  position: fixed !important;
+  top: calc(5px + env(safe-area-inset-top)) !important;
+  right: calc(5px + env(safe-area-inset-right)) !important;
+  left: auto !important;
+  bottom: auto !important;
+  z-index: 99999 !important;
+  min-height: 32px !important;
+  height: 32px !important;
+  padding: 4px 11px !important;
+  margin: 0 !important;
+  pointer-events: auto !important;
+}
+
+body.pdf-focus #exam #exitPdfFocus {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+}
+
 </style>
 <style id="individual-exam-layout-v1">
 
