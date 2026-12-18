@@ -208,7 +208,73 @@ body.pdf-focus .pdf-page{margin-left:auto;margin-right:auto}
 #paperViewer{min-height:50vh;max-height:72vh;padding:7px}
 body.pdf-focus #exam>.panel:nth-child(3){width:100vw;padding:0}
 body.pdf-focus #paperViewer{padding:4px}
-}</style>
+}
+/* EXAM app: question flags and compact question number */
+#exam #choices #choiceQuestionNumber{
+ flex:0 0 auto!important;
+ display:inline-flex!important;
+ align-items:center!important;
+ justify-content:center!important;
+ min-width:27px!important;
+ height:30px!important;
+ padding:0 4px!important;
+ box-sizing:border-box!important;
+ font-size:11px!important;
+ font-weight:700!important;
+ color:#334155!important;
+}
+#exam #choices #flagQuestion{
+ flex:0 0 30px!important;
+ width:30px!important;
+ min-width:30px!important;
+ height:30px!important;
+ min-height:30px!important;
+ padding:0!important;
+ margin:0!important;
+ border:1px solid #cbd5e1!important;
+ border-radius:6px!important;
+ background:#fff!important;
+ color:#475569!important;
+ font-size:19px!important;
+ line-height:1!important;
+}
+#exam #choices #flagQuestion.active{
+ color:#a16207!important;
+ border-color:#d97706!important;
+ background:#fef3c7!important;
+}
+#exam #questionGrid button.flagged{
+ position:relative!important;
+ border:2px solid #d97706!important;
+ background:#fef3c7!important;
+ color:#78350f!important;
+}
+#exam #questionGrid button.flagged::after{
+ content:'⚑';
+ position:absolute;
+ top:-5px;
+ right:-2px;
+ font-size:9px;
+ line-height:10px;
+}
+/* Consistent two-axis scrolling for the continuous PDF page stack */
+#exam #paperViewer{
+ overflow-x:auto!important;
+ overflow-y:auto!important;
+ -webkit-overflow-scrolling:touch!important;
+ overscroll-behavior:contain!important;
+ touch-action:pan-x pan-y!important;
+}
+#exam #paperViewer .pdf-page{
+ flex:none!important;
+ max-width:none!important;
+ box-sizing:border-box!important;
+}
+#exam #paperViewer canvas{
+ max-width:none!important;
+}
+
+</style>
 <style id="individual-exam-layout-v1">
 
 /* individual-exam-layout-v1: scoped exclusively to #exam */
@@ -926,10 +992,49 @@ function render(){
  $('examTitle').textContent=state.name;$('examMeta').textContent=`${n} questions · ${state.duration} minutes`;
  $('timer').textContent=formatTime(state.paused?state.remainingMs:state.deadline-Date.now());$('answeredCount').textContent=`${answerCount()} of ${n} answered`;
  $('currentLabel').textContent=`Question ${current} of ${n}`;$('questionHeading').textContent=`Question ${current}`;
- $('progressBar').style.width=(answerCount()/n*100)+'%';$('choices').innerHTML='';
+ $('progressBar').style.width=(answerCount()/n*100)+'%';
+ $('choices').innerHTML='';
+ if(!Array.isArray(state.flagged))state.flagged=[];
+ const questionTag=document.createElement('span');
+ questionTag.id='choiceQuestionNumber';
+ questionTag.textContent='Q'+current;
+ questionTag.setAttribute('aria-label','Question '+current);
+ $('choices').appendChild(questionTag);
+ const flag=document.createElement('button');
+ flag.id='flagQuestion';
+ flag.type='button';
+ flag.textContent=state.flagged.includes(current)?'⚑':'⚐';
+ flag.className=state.flagged.includes(current)?'active':'';
+ flag.title=state.flagged.includes(current)?'Remove question flag':'Flag question for review';
+ flag.setAttribute('aria-label',flag.title);
+ flag.onclick=()=>{
+   if(!Array.isArray(state.flagged))state.flagged=[];
+   if(state.flagged.includes(current)){
+     state.flagged=state.flagged.filter(x=>x!==current);
+   }else{
+     state.flagged.push(current);
+     state.flagged.sort((a,b)=>a-b);
+   }
+   saveState();
+   render();
+ };
+ $('choices').appendChild(flag);
+
  ['A','B','C','D','E'].forEach(letter=>{if(letter==='E'&&!state.useE)return;const b=document.createElement('button');b.className='choice'+(state.answers[current]===letter?' selected':'');b.textContent=letter;b.onclick=()=>{state.answers[current]=letter;if(current<n)state.current=current+1;saveState();render()};$('choices').appendChild(b)});
  $('prevBtn').disabled=current<=1;$('nextBtn').disabled=current>=n;
- $('questionGrid').innerHTML='';for(let i=1;i<=n;i++){const b=document.createElement('button');b.className='qnum'+(state.answers[i]?' done':'')+(i===current?' current':'');b.textContent=i;b.onclick=()=>{state.current=i;saveState();render()};$('questionGrid').appendChild(b)}
+ $('questionGrid').innerHTML='';for(let i=1;i<=n;i++){const b=document.createElement('button');
+ b.className='qnum'+(state.answers[i]?' done':'')+(i===current?' current':'')+(state.flagged.includes(i)?' flagged':'');
+ b.title='Question '+i+(state.flagged.includes(i)?' · Flagged for review':'');
+ b.setAttribute('aria-label',b.title);
+b.textContent=i;
+ b.onclick=()=>{
+   state.current=i;
+   const nav=$('questionNavigator');
+   if(nav)nav.open=true;
+   saveState();
+   render();
+ };
+$('questionGrid').appendChild(b)}
 }
 function loadPdfLibrary(){
  if(pdfjsLib)return Promise.resolve(pdfjsLib);
@@ -953,56 +1058,72 @@ async function renderPdfPage(){
 }
 async function renderPdfCanvas(pageNumber,container){
  if(!pdfDoc||!container||container.dataset.rendered==="yes"||container.dataset.rendering==="yes")return;
+
  const token=pdfLoadToken,scale=pdfScale;
  container.dataset.rendering="yes";
+
  let canvas=null,task=null;
+
  try{
   const page=await pdfDoc.getPage(pageNumber);
   if(token!==pdfLoadToken||!container.isConnected||scale!==pdfScale)return;
+
   const cssViewport=page.getViewport({scale});
   const cssArea=cssViewport.width*cssViewport.height;
   const dpr=Math.min(window.devicePixelRatio||1,2.5,Math.sqrt(4000000/Math.max(1,cssArea)));
   const renderViewport=page.getViewport({scale:scale*dpr});
+
   canvas=document.createElement("canvas");
   canvas.width=Math.ceil(renderViewport.width);
   canvas.height=Math.ceil(renderViewport.height);
   canvas.style.width=cssViewport.width+"px";
   canvas.style.height=cssViewport.height+"px";
+  canvas.style.display="block";
   canvas.style.background="#fff";
+
   const ctx=canvas.getContext("2d",{alpha:false});
   if(!ctx)throw new Error("Canvas context unavailable");
+
   ctx.fillStyle="#fff";
   ctx.fillRect(0,0,canvas.width,canvas.height);
-  container.style.width=cssViewport.width+"px";
-  container.style.maxWidth="none";
-  container.innerHTML="";
-  container.appendChild(canvas);
+
   task=page.render({
    canvasContext:ctx,
    viewport:renderViewport,
    background:"rgb(255,255,255)"
   });
+
   container._pdfRenderTask=task;
   await task.promise;
+
   if(token!==pdfLoadToken||!container.isConnected||scale!==pdfScale){
-   container.dataset.rendered="";
-   canvas.remove();
+   canvas.width=0;
+   canvas.height=0;
    return;
   }
+
+  /* Replace the old page only after the new canvas is fully rendered. */
+  container.style.width=cssViewport.width+"px";
+  container.style.height=cssViewport.height+"px";
+  container.style.maxWidth="none";
+  container.replaceChildren(canvas);
   container.dataset.rendered="yes";
+
  }catch(error){
-  if(canvas)canvas.remove();
+  if(canvas){
+   canvas.width=0;
+   canvas.height=0;
+  }
   container.dataset.rendered="";
-  if(error.name!=="RenderingCancelledException")
+  if(error.name!=="RenderingCancelledException"){
    console.warn("PDF page render failed:",error);
+  }
  }finally{
   if(container._pdfRenderTask===task)container._pdfRenderTask=null;
   delete container.dataset.rendering;
-  if(token===pdfLoadToken&&container.isConnected&&scale!==pdfScale&&container.dataset.rendered!=="yes"){
-   renderPdfCanvas(pageNumber,container);
-  }
  }
 }
+
 function buildPdfPages(){
  const viewer=$("paperViewer");
  viewer.innerHTML="";
@@ -1038,16 +1159,31 @@ async function changePdfScale(delta){
  if(!pdfDoc)return;
 
  const nextScale=Math.max(.25,Math.min(3,pdfScale+delta));
- if(delta!==0 && Math.abs(nextScale-pdfScale)<0.001)return;
+ if(delta!==0&&Math.abs(nextScale-pdfScale)<0.001)return;
 
  const viewer=$('paperViewer');
- const oldTop=viewer.scrollTop;
- const oldLeft=viewer.scrollLeft;
  const boxes=[...viewer.querySelectorAll('.pdf-page')];
+ if(!boxes.length)return;
+
+ /* Remember the page and relative position currently at the top. */
+ const viewerRect=viewer.getBoundingClientRect();
+ const anchor=boxes.find(box=>{
+  const r=box.getBoundingClientRect();
+  return r.bottom>viewerRect.top;
+ })||boxes[0];
+
+ const anchorRect=anchor.getBoundingClientRect();
+ const anchorTop=anchorRect.top-viewerRect.top+viewer.scrollTop;
+ const anchorRatio=anchor.offsetHeight>0
+  ?Math.max(0,Math.min(1,(viewer.scrollTop-anchorTop)/anchor.offsetHeight))
+  :0;
+
+ const oldHorizontalRange=Math.max(1,viewer.scrollWidth-viewer.clientWidth);
+ const horizontalRatio=viewer.scrollLeft/oldHorizontalRange;
 
  pdfScale=nextScale;
 
- /* Cancel previous drawing tasks before replacing their canvases. */
+ /* Cancel old renders before changing page dimensions. */
  const pending=[];
  for(const box of boxes){
   const task=box._pdfRenderTask;
@@ -1056,30 +1192,54 @@ async function changePdfScale(delta){
    if(task.promise)pending.push(task.promise.catch(()=>{}));
   }
  }
-
  await Promise.all(pending);
- await new Promise(requestAnimationFrame);
+ if(!pdfDoc)return;
 
- for(const box of boxes){
+ /* Resize every page together; keep its old canvas visible temporarily. */
+ await Promise.all(boxes.map(async box=>{
+  const pageNumber=Number(box.dataset.page);
+  const page=await pdfDoc.getPage(pageNumber);
+  const viewport=page.getViewport({scale:pdfScale});
+
+  box.style.width=viewport.width+'px';
+  box.style.height=viewport.height+'px';
+  box.style.minWidth='0';
+  box.style.maxWidth='none';
+
+  const oldCanvas=box.querySelector('canvas');
+  if(oldCanvas){
+   oldCanvas.style.width=viewport.width+'px';
+   oldCanvas.style.height=viewport.height+'px';
+  }
+
+  containerReset(box);
+ }));
+
+ function containerReset(box){
   box.dataset.rendered='';
   delete box.dataset.rendering;
-  box.innerHTML='<div class="pdf-page-placeholder" style="height:420px">Updating page…</div>';
  }
 
- /* Redraw visible pages and nearby pages; the observer handles the rest. */
+ await new Promise(requestAnimationFrame);
+
+ /* Restore the same relative position in the same page. */
+ const newAnchorTop=anchor.getBoundingClientRect().top
+  -viewer.getBoundingClientRect().top+viewer.scrollTop;
+
+ viewer.scrollTop=Math.max(0,newAnchorTop+anchorRatio*anchor.offsetHeight);
+ const newHorizontalRange=Math.max(0,viewer.scrollWidth-viewer.clientWidth);
+ viewer.scrollLeft=horizontalRatio*newHorizontalRange;
+
+ /* Render visible and nearby pages; other pages render as they enter view. */
  const rect=viewer.getBoundingClientRect();
  const nearby=boxes.filter(box=>{
   const r=box.getBoundingClientRect();
-  return r.bottom>=rect.top-350 && r.top<=rect.bottom+350;
+  return r.bottom>=rect.top-650&&r.top<=rect.bottom+650;
  });
 
  await Promise.all(nearby.map(box=>
   renderPdfCanvas(Number(box.dataset.page),box)
  ));
-
- /* Keep the reader at approximately the same position after zooming. */
- viewer.scrollTop=Math.min(oldTop,Math.max(0,viewer.scrollHeight-viewer.clientHeight));
- viewer.scrollLeft=Math.min(oldLeft,Math.max(0,viewer.scrollWidth-viewer.clientWidth));
 }
 async function fitPdfWidth(){
  if(!pdfDoc)return;
