@@ -838,6 +838,58 @@ body.pdf-focus #exam #paperViewer canvas {
   display:block!important;
   max-width:none!important;
 }
+
+/* PDF scrolling in all modes */
+#exam #paperViewer{
+ width:100%!important;min-width:0!important;
+ overflow-x:auto!important;overflow-y:auto!important;
+ -webkit-overflow-scrolling:touch!important;
+ overscroll-behavior:contain!important;
+}
+#exam #paperViewer .pdf-page{
+ flex:none!important;max-width:none!important;
+ box-sizing:border-box!important;
+}
+#exam #paperViewer canvas{
+ display:block!important;max-width:none!important;
+}
+
+/* Expanded question navigator */
+#exam #questionNavigator[open]{
+ position:fixed!important;z-index:2500!important;
+ left:8px!important;right:8px!important;
+ bottom:calc(76px + env(safe-area-inset-bottom))!important;
+ max-height:60dvh!important;overflow-y:auto!important;
+ background:#fff!important;color:#222!important;
+ border:1px solid #bbb!important;border-radius:10px!important;
+ box-shadow:0 5px 24px #0004!important;padding:6px!important;
+}
+#exam #questionNavigator[open] #questionGrid{
+ max-height:calc(60dvh - 42px)!important;overflow-y:auto!important;
+}
+body.pdf-focus #exam #questionNavigator[open]{
+ display:block!important;
+}
+
+/* Existing Exit button at the top-right corner */
+body.pdf-focus #exam #pdfControls{overflow:visible!important}
+body.pdf-focus #exam #exitPdfFocus{
+ display:inline-flex!important;position:fixed!important;
+ top:calc(3px + env(safe-area-inset-top))!important;
+ right:calc(3px + env(safe-area-inset-right))!important;
+ z-index:3000!important;min-height:30px!important;
+ padding:4px 9px!important;margin:0!important;
+}
+
+
+/* Continuous PDF pages in every mode */
+#exam #paperViewer .pdf-page{
+  margin-top:0 !important;
+  margin-bottom:0 !important;
+  margin-left:auto !important;
+  margin-right:auto !important;
+}
+
 </style>
 </head>
 <body>
@@ -1125,8 +1177,9 @@ function renderPdfCanvas(pageNumber,container){
   if(container._pdfRenderPromise===work)delete container._pdfRenderPromise;
  });
 }
-function buildPdfPages(){
- const viewer=$("paperViewer");
+async function buildPdfPages(){
+ const viewer=$("paperViewer"),doc=pdfDoc,token=pdfLoadToken;
+ if(!viewer||!doc)return;
  viewer.innerHTML="";
  if(pdfPageObserver)pdfPageObserver.disconnect();
  pdfPageObserver=new IntersectionObserver(entries=>{
@@ -1137,21 +1190,29 @@ function buildPdfPages(){
    renderPdfCanvas(Number(box.dataset.page),box);
   }
  },{root:viewer,rootMargin:"700px 0px"});
- for(let number=1;number<=pdfDoc.numPages;number++){
+ for(let number=1;number<=doc.numPages;number++){
+  const page=await doc.getPage(number);
+  if(doc!==pdfDoc||token!==pdfLoadToken)return;
+  const v=page.getViewport({scale:pdfScale});
   const box=document.createElement("div");
   box.className="pdf-page";
   box.id="pdf-page-"+number;
   box.dataset.page=number;
-  box.style.width="max-content";
+  box.style.width=v.width+"px";
+  box.style.height=v.height+"px";
+  box.style.boxSizing="border-box";
   box.style.maxWidth="none";
-  const placeholder=document.createElement("div");
-  placeholder.className="pdf-page-placeholder";
-  placeholder.textContent="Loading page "+number+"…";
-  placeholder.style.height="420px";
-  box.appendChild(placeholder);
+  const p=document.createElement("div");
+  p.className="pdf-page-placeholder";
+  p.textContent="Loading page "+number+"…";
+  p.style.width=v.width+"px";
+  p.style.height=v.height+"px";
+  p.style.boxSizing="border-box";
+  box.appendChild(p);
   viewer.appendChild(box);
   pdfPageObserver.observe(box);
  }
+ if(doc!==pdfDoc||token!==pdfLoadToken)return;
  pdfPage=1;
  renderPdfPage();
  requestAnimationFrame(()=>fitPdfWidth());
@@ -1201,6 +1262,8 @@ async function changePdfScale(delta){
    const viewport=page.getViewport({scale:pdfScale});
    box.style.width=viewport.width+'px';
    box.style.height=viewport.height+'px';
+   const p=box.querySelector('.pdf-page-placeholder');
+   if(p){p.style.width=viewport.width+'px';p.style.height=viewport.height+'px';}
    box.style.minWidth='0';
    box.style.maxWidth='none';
 
@@ -1464,54 +1527,7 @@ if('serviceWorker'in navigator){window.addEventListener('load',()=>navigator.ser
 
   exam.dataset.individualLayout='v1';
 
-  /* Two-finger pinch zoom, using the existing PDF scale/render function. */
-  const viewer=get('paperViewer');
-  if(viewer && !viewer.dataset.pinchEnabled){
-    viewer.dataset.pinchEnabled='yes';
-    let startDistance=0;
-    let busy=false;
-
-    const distance=touches=>{
-      const dx=touches[0].clientX-touches[1].clientX;
-      const dy=touches[0].clientY-touches[1].clientY;
-      return Math.hypot(dx,dy);
-    };
-
-    viewer.addEventListener('touchstart',event=>{
-      if(event.touches.length===2){
-        startDistance=distance(event.touches);
-      }
-    },{passive:true});
-
-    viewer.addEventListener('touchmove',event=>{
-      if(document.body.classList.contains("pdf-focus") || event.touches.length!==2 || !startDistance) return;
-      event.preventDefault();
-
-      const nextDistance=distance(event.touches);
-      const change=nextDistance-startDistance;
-
-      if(Math.abs(change)<32 || busy) return;
-
-      startDistance=nextDistance;
-      const zoomChange=change>0 ? .15 : -.15;
-
-      if(typeof window.changePdfScale==='function'){
-        busy=true;
-        Promise.resolve(window.changePdfScale(zoomChange))
-          .catch(error=>console.warn('Pinch zoom could not complete:',error))
-          .finally(()=>{busy=false});
-      }
-    },{passive:false});
-
-    const resetPinch=()=>{startDistance=0;busy=false};
-    viewer.addEventListener('touchend',event=>{
-      if(event.touches.length<2) resetPinch();
-    },{passive:true});
-    viewer.addEventListener('touchcancel',resetPinch,{passive:true});
-  }
-})();
-
-</script>
+})();</script>
 <script>
 
 (function(){
@@ -1570,7 +1586,6 @@ if('serviceWorker'in navigator){window.addEventListener('load',()=>navigator.ser
  };
 
  viewer.addEventListener('touchstart',event=>{
-  if(!document.body.classList.contains('pdf-focus'))return;
   if(event.touches.length===2 && typeof pdfScale==='number'){
    startDistance=distance(event.touches);
    startScale=pdfScale;
@@ -1581,8 +1596,7 @@ if('serviceWorker'in navigator){window.addEventListener('load',()=>navigator.ser
  },{passive:false});
 
  viewer.addEventListener('touchmove',event=>{
-  if(!pinching || event.touches.length!==2 ||
-     !document.body.classList.contains('pdf-focus'))return;
+  if(!pinching || event.touches.length!==2)return;
 
   if(event.cancelable)event.preventDefault();
 
