@@ -1048,82 +1048,83 @@ function loadPdfLibrary(){
  }
  return pdfLibraryLoading;
 }
-async function renderPdfPage(){
+function renderPdfPage(){
  if(!pdfDoc)return;
- const page=await pdfDoc.getPage(pdfPage);
  const target=$('pdf-page-'+pdfPage);
  if(target)target.scrollIntoView({behavior:'smooth',block:'start'});
  $('pdfPageLabel').textContent=`Page ${pdfPage} of ${pdfDoc.numPages}`;
- $('pdfPrev').disabled=pdfPage<=1;$('pdfNext').disabled=pdfPage>=pdfDoc.numPages;
+ $('pdfPrev').disabled=pdfPage<=1;
+ $('pdfNext').disabled=pdfPage>=pdfDoc.numPages;
 }
-async function renderPdfCanvas(pageNumber,container){
- if(!pdfDoc||!container||container.dataset.rendered==="yes"||container.dataset.rendering==="yes")return;
+function renderPdfCanvas(pageNumber,container){
+ if(!pdfDoc||!container||container.dataset.rendered==="yes"||container.dataset.rendering==="yes")return Promise.resolve();
 
- const token=pdfLoadToken,scale=pdfScale;
+ const token=pdfLoadToken,scale=pdfScale,doc=pdfDoc;
  container.dataset.rendering="yes";
 
- let canvas=null,task=null;
+ const work=(async()=>{
+  let canvas=null,task=null;
+  try{
+   const page=await doc.getPage(pageNumber);
+   if(token!==pdfLoadToken||doc!==pdfDoc||!container.isConnected||scale!==pdfScale)return;
 
- try{
-  const page=await pdfDoc.getPage(pageNumber);
-  if(token!==pdfLoadToken||!container.isConnected||scale!==pdfScale)return;
+   const cssViewport=page.getViewport({scale});
+   const cssArea=cssViewport.width*cssViewport.height;
+   const dpr=Math.min(window.devicePixelRatio||1,2.5,Math.sqrt(4000000/Math.max(1,cssArea)));
+   const renderViewport=page.getViewport({scale:scale*dpr});
 
-  const cssViewport=page.getViewport({scale});
-  const cssArea=cssViewport.width*cssViewport.height;
-  const dpr=Math.min(window.devicePixelRatio||1,2.5,Math.sqrt(4000000/Math.max(1,cssArea)));
-  const renderViewport=page.getViewport({scale:scale*dpr});
+   canvas=document.createElement("canvas");
+   canvas.width=Math.ceil(renderViewport.width);
+   canvas.height=Math.ceil(renderViewport.height);
+   canvas.style.width=cssViewport.width+"px";
+   canvas.style.height=cssViewport.height+"px";
+   canvas.style.display="block";
+   canvas.style.background="#fff";
 
-  canvas=document.createElement("canvas");
-  canvas.width=Math.ceil(renderViewport.width);
-  canvas.height=Math.ceil(renderViewport.height);
-  canvas.style.width=cssViewport.width+"px";
-  canvas.style.height=cssViewport.height+"px";
-  canvas.style.display="block";
-  canvas.style.background="#fff";
+   const ctx=canvas.getContext("2d",{alpha:false});
+   if(!ctx)throw new Error("Canvas context unavailable");
+   ctx.fillStyle="#fff";
+   ctx.fillRect(0,0,canvas.width,canvas.height);
 
-  const ctx=canvas.getContext("2d",{alpha:false});
-  if(!ctx)throw new Error("Canvas context unavailable");
+   task=page.render({
+    canvasContext:ctx,
+    viewport:renderViewport,
+    background:"rgb(255,255,255)"
+   });
+   container._pdfRenderTask=task;
+   await task.promise;
 
-  ctx.fillStyle="#fff";
-  ctx.fillRect(0,0,canvas.width,canvas.height);
+   if(token!==pdfLoadToken||doc!==pdfDoc||!container.isConnected||scale!==pdfScale){
+    canvas.width=0;
+    canvas.height=0;
+    return;
+   }
 
-  task=page.render({
-   canvasContext:ctx,
-   viewport:renderViewport,
-   background:"rgb(255,255,255)"
-  });
-
-  container._pdfRenderTask=task;
-  await task.promise;
-
-  if(token!==pdfLoadToken||!container.isConnected||scale!==pdfScale){
-   canvas.width=0;
-   canvas.height=0;
-   return;
+   container.style.width=cssViewport.width+"px";
+   container.style.height=cssViewport.height+"px";
+   container.style.maxWidth="none";
+   container.replaceChildren(canvas);
+   container.dataset.rendered="yes";
+  }catch(error){
+   if(canvas){
+    canvas.width=0;
+    canvas.height=0;
+   }
+   container.dataset.rendered="";
+   if(error.name!=="RenderingCancelledException"){
+    console.warn("PDF page render failed:",error);
+   }
+  }finally{
+   if(container._pdfRenderTask===task)container._pdfRenderTask=null;
+   delete container.dataset.rendering;
   }
+ })();
 
-  /* Replace the old page only after the new canvas is fully rendered. */
-  container.style.width=cssViewport.width+"px";
-  container.style.height=cssViewport.height+"px";
-  container.style.maxWidth="none";
-  container.replaceChildren(canvas);
-  container.dataset.rendered="yes";
-
- }catch(error){
-  if(canvas){
-   canvas.width=0;
-   canvas.height=0;
-  }
-  container.dataset.rendered="";
-  if(error.name!=="RenderingCancelledException"){
-   console.warn("PDF page render failed:",error);
-  }
- }finally{
-  if(container._pdfRenderTask===task)container._pdfRenderTask=null;
-  delete container.dataset.rendering;
- }
+ container._pdfRenderPromise=work;
+ return work.finally(()=>{
+  if(container._pdfRenderPromise===work)delete container._pdfRenderPromise;
+ });
 }
-
 function buildPdfPages(){
  const viewer=$("paperViewer");
  viewer.innerHTML="";
@@ -1161,17 +1162,13 @@ async function changePdfScale(delta){
  const nextScale=Math.max(.25,Math.min(3,pdfScale+delta));
  if(delta!==0&&Math.abs(nextScale-pdfScale)<0.001)return;
 
+ const doc=pdfDoc,loadToken=pdfLoadToken;
  const viewer=$('paperViewer');
  const boxes=[...viewer.querySelectorAll('.pdf-page')];
  if(!boxes.length)return;
 
- /* Remember the page and relative position currently at the top. */
  const viewerRect=viewer.getBoundingClientRect();
- const anchor=boxes.find(box=>{
-  const r=box.getBoundingClientRect();
-  return r.bottom>viewerRect.top;
- })||boxes[0];
-
+ const anchor=boxes.find(box=>box.getBoundingClientRect().bottom>viewerRect.top)||boxes[0];
  const anchorRect=anchor.getBoundingClientRect();
  const anchorTop=anchorRect.top-viewerRect.top+viewer.scrollTop;
  const anchorRatio=anchor.offsetHeight>0
@@ -1183,54 +1180,56 @@ async function changePdfScale(delta){
 
  pdfScale=nextScale;
 
- /* Cancel old renders before changing page dimensions. */
+ if(pdfPageObserver)pdfPageObserver.disconnect();
+
  const pending=[];
  for(const box of boxes){
-  const task=box._pdfRenderTask;
-  if(task){
-   try{task.cancel()}catch(e){}
-   if(task.promise)pending.push(task.promise.catch(()=>{}));
+  if(box._pdfRenderPromise)pending.push(box._pdfRenderPromise.catch(()=>{}));
+  if(box._pdfRenderTask){
+   try{box._pdfRenderTask.cancel()}catch(e){}
   }
  }
  await Promise.all(pending);
- if(!pdfDoc)return;
 
- /* Resize every page together; keep its old canvas visible temporarily. */
- await Promise.all(boxes.map(async box=>{
-  const pageNumber=Number(box.dataset.page);
-  const page=await pdfDoc.getPage(pageNumber);
-  const viewport=page.getViewport({scale:pdfScale});
+ if(!pdfDoc||pdfDoc!==doc||pdfLoadToken!==loadToken)return;
 
-  box.style.width=viewport.width+'px';
-  box.style.height=viewport.height+'px';
-  box.style.minWidth='0';
-  box.style.maxWidth='none';
+ try{
+  await Promise.all(boxes.map(async box=>{
+   const page=await doc.getPage(Number(box.dataset.page));
+   if(doc!==pdfDoc||loadToken!==pdfLoadToken)return;
 
-  const oldCanvas=box.querySelector('canvas');
-  if(oldCanvas){
-   oldCanvas.style.width=viewport.width+'px';
-   oldCanvas.style.height=viewport.height+'px';
-  }
+   const viewport=page.getViewport({scale:pdfScale});
+   box.style.width=viewport.width+'px';
+   box.style.height=viewport.height+'px';
+   box.style.minWidth='0';
+   box.style.maxWidth='none';
 
-  containerReset(box);
- }));
-
- function containerReset(box){
-  box.dataset.rendered='';
-  delete box.dataset.rendering;
+   const oldCanvas=box.querySelector('canvas');
+   if(oldCanvas){
+    oldCanvas.style.width=viewport.width+'px';
+    oldCanvas.style.height=viewport.height+'px';
+   }
+   box.dataset.rendered='';
+   delete box.dataset.rendering;
+  }));
+ }catch(error){
+  if(pdfPageObserver)boxes.forEach(box=>pdfPageObserver.observe(box));
+  throw error;
  }
+
+ if(!pdfDoc||pdfDoc!==doc||pdfLoadToken!==loadToken)return;
 
  await new Promise(requestAnimationFrame);
 
- /* Restore the same relative position in the same page. */
  const newAnchorTop=anchor.getBoundingClientRect().top
   -viewer.getBoundingClientRect().top+viewer.scrollTop;
-
  viewer.scrollTop=Math.max(0,newAnchorTop+anchorRatio*anchor.offsetHeight);
+
  const newHorizontalRange=Math.max(0,viewer.scrollWidth-viewer.clientWidth);
  viewer.scrollLeft=horizontalRatio*newHorizontalRange;
 
- /* Render visible and nearby pages; other pages render as they enter view. */
+ if(pdfPageObserver)boxes.forEach(box=>pdfPageObserver.observe(box));
+
  const rect=viewer.getBoundingClientRect();
  const nearby=boxes.filter(box=>{
   const r=box.getBoundingClientRect();
