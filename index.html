@@ -1665,16 +1665,21 @@ SAVED ANSWERS:
  ).join('\n')+
  `\n\nAnswered: ${answerCount()} / ${state.count}`;
 
- const desktop=window.matchMedia('(min-width:900px) and (hover:hover) and (pointer:fine)').matches;
+ const desktop=!/Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
 
  if(desktop){
-  const choice=await chooseExamAI();
-  if(choice!=='1' && choice!=='2'){
-   if(preopenedTab)preopenedTab.close();
+  // Open the tab during the original click, before the chooser awaits.
+  const tab=preopenedTab || window.open('about:blank','_blank');
+  if(!tab){
+   alert('Chrome blocked the AI tab. Allow pop-ups for the EXAM website and try again.');
    return;
   }
 
-  const tab=preopenedTab || window.open('about:blank','_blank');
+  const choice=await chooseExamAI();
+  if(choice!=='1' && choice!=='2'){
+   tab.close();
+   return;
+  }
   if(!tab){
    alert('Chrome blocked the AI tab. Allow pop-ups for the EXAM website and try again.');
    return;
@@ -1967,7 +1972,7 @@ $('prevBtn').onclick=()=>{if(state.current>1){state.current--;saveState();render
 $('nextBtn').onclick=()=>{if(state.current<state.count){state.current++;saveState();render()}};
 $('clearBtn').onclick=()=>{delete state.answers[state.current];saveState();render()};
 $('finishBtn').onclick=async()=>{
- const desktop=window.matchMedia('(min-width:900px) and (hover:hover) and (pointer:fine)').matches;
+ const desktop=!/Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
  const reservedTab=desktop?window.open('about:blank','_blank'):null;
  if(!state.submitted&&!confirm('Finish this examination now?')){
   if(reservedTab)reservedTab.close();
