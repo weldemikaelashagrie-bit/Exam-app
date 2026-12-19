@@ -1972,12 +1972,13 @@ $('prevBtn').onclick=()=>{if(state.current>1){state.current--;saveState();render
 $('nextBtn').onclick=()=>{if(state.current<state.count){state.current++;saveState();render()}};
 $('clearBtn').onclick=()=>{delete state.answers[state.current];saveState();render()};
 $('finishBtn').onclick=async()=>{
+ // Confirm while EXAM is still the active tab.
+ if(!state.submitted&&!confirm('Finish this examination now?'))return;
+
+ // Reserve the AI tab only after confirmation, before any await.
  const desktop=!/Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
  const reservedTab=desktop?window.open('about:blank','_blank'):null;
- if(!state.submitted&&!confirm('Finish this examination now?')){
-  if(reservedTab)reservedTab.close();
-  return;
- }
+
  state.submitted=true;state.paused=false;state.remainingMs=0;
  saveState();clearInterval(timerHandle);timerHandle=null;
  renderResults('Your answer list is ready to share. You can record your score after checking it separately.');
