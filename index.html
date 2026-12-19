@@ -1550,7 +1550,18 @@ function startTimer(){
 }
 
 $('individualMode').onclick=()=>navigateTo('setup');
-$('groupMode').onclick=()=>{location.href='http://10.163.91.161:3000/'};
+const groupHostParams = new URLSearchParams(location.search);
+if (groupHostParams.get('groupHost') === 'enable') {
+  try { localStorage.setItem('examGroupDeviceRole', 'host'); } catch(e) {}
+  history.replaceState(history.state, '', location.pathname + location.hash);
+}
+$('groupMode').onclick=()=>{
+  let isHost = false;
+  try { isHost = localStorage.getItem('examGroupDeviceRole') === 'host'; } catch(e) {}
+  location.href = isHost
+    ? 'http://127.0.0.1:3000/host'
+    : 'http://10.163.91.161:3000/';
+};
 $('backHome').onclick=()=>navigateTo('home',{replace:true});
 $('resumeExam').onclick=()=>{if(!state)return;if(state.submitted){renderResults();navigateTo('results')}else{navigateTo('exam');render();renderPaper();if(!timerHandle)startTimer()}};
 $('returnExam').onclick=()=>{if(!state)return;if(state.submitted){renderResults();navigateTo('results')}else{navigateTo('exam');render();renderPaper();if(!timerHandle)startTimer()}};
