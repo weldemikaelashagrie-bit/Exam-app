@@ -1623,6 +1623,30 @@ async function renderPaper(){
   const img=document.createElement('img');img.src=paperObjectUrl;img.alt='Examination page';img.style='max-width:100%;max-height:70vh;object-fit:contain';viewer.appendChild(img);
  }else viewer.textContent='Preview is not available for this file type. You can still share the original file.';
 }
+function chooseExamAI(){
+ return new Promise(resolve=>{
+  const overlay=document.createElement('div');
+  overlay.id='examAIChooser';
+  overlay.style.cssText='position:fixed;inset:0;z-index:999999;background:rgba(0,0,0,.78);display:flex;align-items:center;justify-content:center;padding:20px';
+  overlay.innerHTML=`
+   <div style="background:var(--panel,#fff);color:var(--text,#111);width:min(420px,100%);padding:24px;border-radius:18px;box-shadow:0 12px 50px #0008">
+    <h2 style="margin-top:0">Choose your AI examiner</h2>
+    <p>Select where to send your examination.</p>
+    <button id="examChooseChatGPT" class="btn" style="width:100%;margin:8px 0">Open ChatGPT</button>
+    <button id="examChooseGemini" class="btn" style="width:100%;margin:8px 0">Open Gemini</button>
+    <button id="examChooseCancel" class="btn secondary" style="width:100%;margin-top:8px">Cancel</button>
+   </div>`;
+  document.body.appendChild(overlay);
+  const finish=value=>{
+   overlay.remove();
+   resolve(value);
+  };
+  overlay.querySelector('#examChooseChatGPT').onclick=()=>finish('1');
+  overlay.querySelector('#examChooseGemini').onclick=()=>finish('2');
+  overlay.querySelector('#examChooseCancel').onclick=()=>finish(null);
+ });
+}
+
 async function prepareShare(preopenedTab=null){
  const examinerPrompt=`Act as an expert Ethiopian ESSLCE examiner.
 Read the attached original examination paper and compare every saved answer.
@@ -1644,7 +1668,7 @@ SAVED ANSWERS:
  const desktop=window.matchMedia('(min-width:900px) and (hover:hover) and (pointer:fine)').matches;
 
  if(desktop){
-  const choice=prompt('Choose AI:\n1 = ChatGPT\n2 = Gemini','1');
+  const choice=await chooseExamAI();
   if(choice!=='1' && choice!=='2'){
    if(preopenedTab)preopenedTab.close();
    return;
@@ -1831,7 +1855,17 @@ async function createExamZip(entries){
 
  return new Blob([...locals,...centrals,end],{type:'application/zip'});
 }
-function downloadBlob(blob,name){const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1500)}
+function downloadBlob(blob,name){
+ const url=URL.createObjectURL(blob);
+ const a=document.createElement('a');
+ a.href=url;
+ a.download=name;
+ a.style.display='none';
+ document.body.appendChild(a);
+ a.click();
+ setTimeout(()=>a.remove(),5000);
+ setTimeout(()=>URL.revokeObjectURL(url),60000);
+}
 
 function expire(){
  if(!state||state.submitted)return;
