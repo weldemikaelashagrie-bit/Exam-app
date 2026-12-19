@@ -1159,6 +1159,53 @@ body.pdf-focus #exitPdfFocus {
 
 </style>
 
+
+<style>
+/* WINDOWS_DESKTOP_INTERACTIONS */
+html.windows-desktop button,
+html.windows-desktop input[type="button"],
+html.windows-desktop input[type="submit"],
+html.windows-desktop input[type="reset"],
+html.windows-desktop [role="button"],
+html.windows-desktop .btn,
+html.windows-desktop .button {
+  cursor: pointer;
+  transition: filter .14s ease, box-shadow .14s ease, outline-color .14s ease;
+}
+html.windows-desktop button:hover,
+html.windows-desktop input[type="button"]:hover,
+html.windows-desktop input[type="submit"]:hover,
+html.windows-desktop input[type="reset"]:hover,
+html.windows-desktop [role="button"]:hover,
+html.windows-desktop .btn:hover,
+html.windows-desktop .button:hover {
+  filter: brightness(1.07);
+  box-shadow: 0 2px 8px rgba(0,0,0,.16);
+}
+html.windows-desktop button:active,
+html.windows-desktop input[type="button"]:active,
+html.windows-desktop input[type="submit"]:active,
+html.windows-desktop input[type="reset"]:active,
+html.windows-desktop [role="button"]:active,
+html.windows-desktop .btn:active,
+html.windows-desktop .button:active {
+  filter: brightness(.94);
+}
+html.windows-desktop button:focus-visible,
+html.windows-desktop input:focus-visible,
+html.windows-desktop [role="button"]:focus-visible,
+html.windows-desktop .btn:focus-visible,
+html.windows-desktop .button:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 3px;
+}
+html.windows-desktop button:disabled,
+html.windows-desktop input:disabled {
+  cursor: not-allowed;
+  filter: none;
+  box-shadow: none;
+}
+</style>
 </head>
 <body>
 <header><div class="brand">EXAM <span>app</span></div><small>Personal examination workspace</small></header>
@@ -1718,9 +1765,9 @@ SAVED ANSWERS:
   const pdfName=(pdfRecord.name||'original-examination.pdf')
    .replace(/[\\/]/g,'_');
 
-  downloadBlob(pdfRecord.blob,pdfName);
+  // Keep the original PDF in EXAM; do not download a duplicate.
 
-  alert('Your AI chat is open. Only the original PDF is downloading. '+
+  alert('Your AI chat is open. Your answers and examiner instructions are copied. No file is downloading. '+
    (clipboardReady
     ?'Your answers and examiner instructions have been copied. Attach the PDF and paste the instructions.'
     :'Clipboard access failed. Please try copying your instructions again.'));
@@ -2144,5 +2191,17 @@ if('serviceWorker'in navigator){window.addEventListener('load',()=>navigator.ser
 })();
 </script>
 
+
+<script>
+// WINDOWS_DESKTOP_INTERACTIONS_INIT
+(function(){
+  const platform = (navigator.userAgentData && navigator.userAgentData.platform)
+    || navigator.platform || navigator.userAgent;
+  if (/Windows/i.test(platform) &&
+      window.matchMedia('(hover: hover) and (pointer: fine)').matches) {
+    document.documentElement.classList.add('windows-desktop');
+  }
+})();
+</script>
 </body>
 </html>
