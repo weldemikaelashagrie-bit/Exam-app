@@ -1623,7 +1623,7 @@ async function renderPaper(){
   const img=document.createElement('img');img.src=paperObjectUrl;img.alt='Examination page';img.style='max-width:100%;max-height:70vh;object-fit:contain';viewer.appendChild(img);
  }else viewer.textContent='Preview is not available for this file type. You can still share the original file.';
 }
-async function prepareShare(){
+async function prepareShare(preopenedTab=null){
  const examinerPrompt=`Act as an expert Ethiopian ESSLCE examiner.
 Read the attached original examination paper and compare every saved answer.
 Mark every question, including unanswered questions.
@@ -1646,10 +1646,9 @@ SAVED ANSWERS:
   if(choice!=='1' && choice!=='2')return;
 
   // Open immediately while the button-click permission is active.
-  const tab=window.open(
-   choice==='1'?'https://chatgpt.com/':'https://gemini.google.com/app',
-   '_blank'
-  );
+  const tab=preopenedTab || window.open('about:blank','_blank');
+  if(tab)tab.location.href=choice==='1'
+   ?'https://chatgpt.com/':'https://gemini.google.com/app';
   if(!tab){
    alert('Chrome blocked the AI tab. Allow pop-ups for the EXAM website and try again.');
    return;
@@ -1796,7 +1795,19 @@ $('exitPdfFocus').onclick=()=>{
 $('prevBtn').onclick=()=>{if(state.current>1){state.current--;saveState();render()}};
 $('nextBtn').onclick=()=>{if(state.current<state.count){state.current++;saveState();render()}};
 $('clearBtn').onclick=()=>{delete state.answers[state.current];saveState();render()};
-$('finishBtn').onclick=async()=>{if(!state.submitted&&!confirm('Finish this examination now?'))return;state.submitted=true;state.paused=false;state.remainingMs=0;saveState();clearInterval(timerHandle);timerHandle=null;renderResults('Your answer list is ready to share. You can record your score after checking it separately.');navigateTo('results');await prepareShare()};
+$('finishBtn').onclick=async()=>{
+ const desktop=window.matchMedia('(min-width:900px) and (hover:hover) and (pointer:fine)').matches;
+ const reservedTab=desktop?window.open('about:blank','_blank'):null;
+ if(!state.submitted&&!confirm('Finish this examination now?')){
+  if(reservedTab)reservedTab.close();
+  return;
+ }
+ state.submitted=true;state.paused=false;state.remainingMs=0;
+ saveState();clearInterval(timerHandle);timerHandle=null;
+ renderResults('Your answer list is ready to share. You can record your score after checking it separately.');
+ navigateTo('results');
+ await prepareShare(reservedTab);
+};
 $('shareExpired').onclick=prepareShare;$('shareAgain').onclick=prepareShare;
 $('saveScore').onclick=()=>{const score=$('score').value,outof=$('scoreOutOf').value;if(score===''||outof===''||Number(outof)<=0||Number(score)<0||Number(score)>Number(outof)){alert('Enter a valid score and total.');return}localStorage.setItem('paperMasterLastScore',`${score}/${outof}`);$('scoreSaved').textContent=`Saved score: ${score} / ${outof}`};
 $('newExam').onclick=()=>{if(!confirm('Start a new examination? The current attempt will be replaced.'))return;clearInterval(timerHandle);timerHandle=null;localStorage.removeItem('paperMasterState');state=null;files=[];currentPaperIndex=0;$('paperFiles').value='';$('fileList').textContent='No paper selected yet.';navigateTo('home',{replace:true})};
