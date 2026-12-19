@@ -1550,7 +1550,7 @@ function startTimer(){
 }
 
 $('individualMode').onclick=()=>navigateTo('setup');
-$('groupMode').onclick=()=>{location.href='http://127.0.0.1:3000/host'};
+$('groupMode').onclick=()=>{location.href='http://10.163.91.161:3000/'};
 $('backHome').onclick=()=>navigateTo('home',{replace:true});
 $('resumeExam').onclick=()=>{if(!state)return;if(state.submitted){renderResults();navigateTo('results')}else{navigateTo('exam');render();renderPaper();if(!timerHandle)startTimer()}};
 $('returnExam').onclick=()=>{if(!state)return;if(state.submitted){renderResults();navigateTo('results')}else{navigateTo('exam');render();renderPaper();if(!timerHandle)startTimer()}};
