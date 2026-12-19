@@ -1629,9 +1629,11 @@ Read the attached original examination paper and compare every saved answer.
 Mark every question, including unanswered questions.
 Calculate the score and percentage.
 Explain incorrect answers with clear reasoning.
-Do not invent missing questions or information.
+Use the actual questions and the Ethiopian ESSLCE context.
+Do not invent missing questions, answers, or information.
 
-${state.name}
+EXAMINATION: ${state.name}
+TOTAL QUESTIONS: ${state.count}
 
 SAVED ANSWERS:
 `+Array.from({length:state.count},(_,i)=>
@@ -1643,31 +1645,81 @@ SAVED ANSWERS:
 
  if(desktop){
   const choice=prompt('Choose AI:\n1 = ChatGPT\n2 = Gemini','1');
-  if(choice!=='1' && choice!=='2')return;
+  if(choice!=='1' && choice!=='2'){
+   if(preopenedTab)preopenedTab.close();
+   return;
+  }
 
-  // Open immediately while the button-click permission is active.
   const tab=preopenedTab || window.open('about:blank','_blank');
-  if(tab)tab.location.href=choice==='1'
-   ?'https://chatgpt.com/':'https://gemini.google.com/app';
   if(!tab){
    alert('Chrome blocked the AI tab. Allow pop-ups for the EXAM website and try again.');
    return;
   }
+  tab.location.href=choice==='1'
+   ?'https://chatgpt.com/':'https://gemini.google.com/app';
 
-  const files=[];
+  const records=[];
   for(let i=0;i<state.fileCount;i++){
    const f=await dbGet('file-'+i);
-   if(f)files.push(f);
+   if(f && f.blob)records.push(f);
+  }
+  if(!records.length){
+   alert('No saved examination files were found. Your answers remain saved.');
+   return;
   }
 
-  try{await navigator.clipboard.writeText(examinerPrompt)}catch(e){
+  const paperFiles=records.map((f,i)=>
+   new File([f.blob],f.name||`paper-${i+1}`,{type:f.type||'application/octet-stream'})
+  );
+  const answerFile=new File([examinerPrompt],
+   'exam-app-answers-and-examiner-instructions.txt',{type:'text/plain'});
+  const allFiles=[...paperFiles,answerFile];
+
+  try{
+   await navigator.clipboard.writeText(examinerPrompt);
+  }catch(e){
    console.warn('Clipboard unavailable:',e);
   }
 
-  downloadBlob(new Blob([examinerPrompt],{type:'text/plain'}),'exam-app-answers-and-instructions.txt');
-  for(const f of files)downloadBlob(f.blob,f.name);
+  // Use native file sharing if this desktop browser supports it.
+  if(navigator.share && navigator.canShare){
+   try{
+    if(navigator.canShare({files:allFiles})){
+     await navigator.share({
+      title:state.name+' - ESSLCE examination',
+      text:examinerPrompt,
+      files:allFiles
+     });
+     return;
+    }
+   }catch(e){
+    console.warn('Native sharing unavailable or cancelled:',e);
+   }
+  }
 
-  alert('AI opened. Attach the downloaded paper and images. Paste the copied examiner instructions and answers into the AI chat.');
+  // Fallback: one ZIP containing every original paper file and the answer list.
+  try{
+   const entries=[];
+   for(let i=0;i<paperFiles.length;i++){
+    entries.push({
+     name:paperFiles[i].name.replace(/[\/\\]/g,'_'),
+     data:new Uint8Array(await paperFiles[i].arrayBuffer())
+    });
+   }
+   entries.push({
+    name:answerFile.name,
+    data:new Uint8Array(await answerFile.arrayBuffer())
+   });
+
+   const zip=await createExamZip(entries);
+   const safeName=(state.name||'exam').replace(/[^a-z0-9_-]+/gi,'-').slice(0,50)||'exam';
+   downloadBlob(zip,safeName+'-complete-submission.zip');
+
+   alert('Your AI chat is open. The complete ZIP package is downloading, and the examiner instructions were copied. Attach the ZIP if accepted by the AI; otherwise extract it and attach the original paper files and answer text.');
+  }catch(e){
+   console.error('Could not create submission package:',e);
+   alert('The ZIP package could not be created. Your answers are still saved. Please try again.');
+  }
   return;
  }
 
@@ -1693,6 +1745,91 @@ SAVED ANSWERS:
  downloadBlob(answerFile,answerFile.name);
  for(const f of files)downloadBlob(f,f.name);
  alert('Your answer list and paper files have been downloaded.');
+}
+
+async function createExamZip(entries){
+ const encoder=new TextEncoder();
+ const locals=[],centrals=[];
+ let offset=0,centralSize=0;
+
+ const crc32=bytes=>{
+  let crc=0xffffffff;
+  for(const b of bytes){
+   crc^=b;
+   for(let k=0;k<8;k++)crc=(crc>>>1)^((crc&1)?0xedb88320:0);
+  }
+  return (crc^0xffffffff)>>>0;
+ };
+
+ const now=new Date();
+ const dosTime=(now.getHours()<<11)|(now.getMinutes()<<5)|(Math.floor(now.getSeconds()/2));
+ const dosDate=((Math.max(1980,now.getFullYear())-1980)<<9)|((now.getMonth()+1)<<5)|now.getDate();
+
+ const put=(view,pos,value)=>view.setUint32(pos,value>>>0,true);
+ for(const entry of entries){
+  const name=encoder.encode(entry.name);
+  const data=entry.data;
+  if(data.length>0xffffffff || offset>0xffffffff)
+   throw new Error('ZIP64-sized files are not supported.');
+
+  const crc=crc32(data);
+  const local=new Uint8Array(30+name.length);
+  const lv=new DataView(local.buffer);
+  put(lv,0,0x04034b50);
+  lv.setUint16(4,20,true);
+  lv.setUint16(6,0x0800,true);
+  lv.setUint16(8,0,true);
+  lv.setUint16(10,dosTime,true);
+  lv.setUint16(12,dosDate,true);
+  put(lv,14,crc);
+  put(lv,18,data.length);
+  put(lv,22,data.length);
+  lv.setUint16(26,name.length,true);
+  lv.setUint16(28,0,true);
+  local.set(name,30);
+
+  const central=new Uint8Array(46+name.length);
+  const cv=new DataView(central.buffer);
+  put(cv,0,0x02014b50);
+  cv.setUint16(4,20,true);
+  cv.setUint16(6,20,true);
+  cv.setUint16(8,0x0800,true);
+  cv.setUint16(10,0,true);
+  cv.setUint16(12,dosTime,true);
+  cv.setUint16(14,dosDate,true);
+  put(cv,16,crc);
+  put(cv,20,data.length);
+  put(cv,24,data.length);
+  cv.setUint16(28,name.length,true);
+  cv.setUint16(30,0,true);
+  cv.setUint16(32,0,true);
+  cv.setUint16(34,0,true);
+  cv.setUint16(36,0,true);
+  put(cv,38,0);
+  put(cv,42,offset);
+  central.set(name,46);
+
+  locals.push(local,data);
+  centrals.push(central);
+  offset+=local.length+data.length;
+  centralSize+=central.length;
+ }
+
+ if(entries.length>65535 || offset>0xffffffff || centralSize>0xffffffff)
+  throw new Error('Submission is too large for this ZIP format.');
+
+ const end=new Uint8Array(22);
+ const ev=new DataView(end.buffer);
+ put(ev,0,0x06054b50);
+ ev.setUint16(4,0,true);
+ ev.setUint16(6,0,true);
+ ev.setUint16(8,entries.length,true);
+ ev.setUint16(10,entries.length,true);
+ put(ev,12,centralSize);
+ put(ev,16,offset);
+ ev.setUint16(20,0,true);
+
+ return new Blob([...locals,...centrals,end],{type:'application/zip'});
 }
 function downloadBlob(blob,name){const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1500)}
 
