@@ -1028,6 +1028,207 @@ body.pdf-focus #exitPdfFocus {
 }
 
 </style>
+
+<style id="exam-desktop-layout">
+/* EXAM_DESKTOP_LAYOUT_V1: desktop-only; Android and PDF Focus Mode remain unchanged. */
+@media (min-width: 900px) and (hover: hover) and (pointer: fine) {
+  body:not(.pdf-focus) main {
+    width: 100% !important;
+    max-width: none !important;
+    box-sizing: border-box !important;
+    padding: 12px 18px !important;
+    margin: 0 auto !important;
+  }
+
+  body:not(.pdf-focus) #exam:not(.hidden) {
+    display: grid !important;
+    grid-template-columns: minmax(0, 3.5fr) minmax(280px, 1fr);
+    grid-template-rows: auto auto minmax(0, 1fr);
+    gap: 12px;
+    width: 100%;
+    height: calc(100dvh - 105px);
+    min-height: 500px;
+    box-sizing: border-box;
+    align-items: stretch;
+  }
+
+  body:not(.pdf-focus) #exam > .panel:first-child {
+    grid-column: 1 / -1;
+    grid-row: 1;
+    min-width: 0;
+    margin: 0;
+    padding: 10px 14px;
+  }
+
+  body:not(.pdf-focus) #exam > #expiredAlert {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    margin: 0;
+  }
+
+  body:not(.pdf-focus) #exam > .panel:nth-child(3) {
+    grid-column: 1;
+    grid-row: 3;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    min-height: 0;
+    max-height: none !important;
+    overflow: hidden;
+    margin: 0;
+    padding: 10px;
+  }
+
+  body:not(.pdf-focus) #exam > .panel:nth-child(3) > .examtop,
+  body:not(.pdf-focus) #exam > .panel:nth-child(3) > .actions {
+    flex: 0 0 auto;
+  }
+
+  body:not(.pdf-focus) #exam #paperViewer {
+    flex: 1 1 auto;
+    width: 100%;
+    min-width: 0;
+    min-height: 0;
+    height: auto;
+    max-height: none;
+    box-sizing: border-box;
+    overflow: auto;
+    overscroll-behavior: contain;
+  }
+
+  body:not(.pdf-focus) #exam > .panel:nth-child(4) {
+    grid-column: 2;
+    grid-row: 3;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    min-height: 0;
+    height: 100%;
+    max-height: none !important;
+    overflow-y: auto;
+    overflow-x: hidden;
+    box-sizing: border-box;
+    margin: 0;
+    padding: 14px;
+    gap: 10px;
+  }
+
+  body:not(.pdf-focus) #exam > .panel:nth-child(4) h2 {
+    font-size: 18px;
+    margin: 0;
+  }
+
+  body:not(.pdf-focus) #exam > .panel:nth-child(4) > p {
+    font-size: 12px;
+    margin: 0;
+  }
+
+  body:not(.pdf-focus) #exam #choices {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 8px 0;
+  }
+
+  body:not(.pdf-focus) #exam #choices .choice {
+    flex: 1 1 42px;
+    min-width: 42px;
+    max-width: 76px;
+    min-height: 42px;
+    height: 42px;
+    font-size: 15px;
+    padding: 6px;
+  }
+
+  body:not(.pdf-focus) #exam > .panel:nth-child(4) .actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin-top: 8px;
+  }
+
+  body:not(.pdf-focus) #exam #questionNavigator {
+    display: block !important;
+    position: static !important;
+    width: auto !important;
+    margin: 8px 0;
+    padding: 0;
+    font-size: 12px;
+  }
+
+  body:not(.pdf-focus) #exam #questionNavigator summary {
+    cursor: pointer;
+    padding: 8px;
+    font-size: 13px;
+    font-weight: 600;
+  }
+
+  body:not(.pdf-focus) #exam #questionGrid,
+  body:not(.pdf-focus) #exam #questionNavigator:not([open]) #questionGrid {
+    display: grid !important;
+    grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
+    gap: 5px !important;
+    max-height: min(42vh, 360px) !important;
+    overflow-y: auto !important;
+    padding: 6px !important;
+  }
+
+  body:not(.pdf-focus) #exam #questionGrid button {
+    min-width: 0;
+    min-height: 30px;
+    height: 30px;
+    padding: 3px;
+    font-size: 11px;
+    border-radius: 5px;
+  }
+
+  body:not(.pdf-focus) #exam > .panel:nth-child(5) {
+    display: none !important;
+  }
+
+  body:not(.pdf-focus) button {
+    box-sizing: border-box;
+    min-height: 34px;
+    padding: 6px 12px;
+    border: 1px solid #cbd2dc;
+    border-radius: 6px;
+    font: inherit;
+    font-size: 13px;
+    cursor: pointer;
+    transition: background-color .15s, border-color .15s, box-shadow .15s;
+  }
+
+  body:not(.pdf-focus) button:hover:not(:disabled) {
+    filter: brightness(.96);
+    border-color: #8996a8;
+  }
+
+  body:not(.pdf-focus) button:focus-visible {
+    outline: 3px solid #4389e8;
+    outline-offset: 2px;
+  }
+
+  body:not(.pdf-focus) button:disabled {
+    opacity: .48;
+    cursor: not-allowed;
+  }
+
+  body:not(.pdf-focus) #exam .exam-timer-dock {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+
+  body:not(.pdf-focus) #exam .exam-timer-dock .timer {
+    font-size: 19px;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+}
+</style>
+
 </head>
 <body>
 <header><div class="brand">EXAM <span>app</span></div><small>Personal examination workspace</small></header>
