@@ -1666,9 +1666,14 @@ SAVED ANSWERS:
  `\n\nAnswered: ${answerCount()} / ${state.count}`;
 
  const desktop=!/Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
-
  if(desktop){
-  // Open the tab during the original click, before the chooser awaits.
+  let clipboardTask;
+  try{
+   clipboardTask=navigator.clipboard.writeText(examinerPrompt);
+  }catch(e){
+   clipboardTask=Promise.reject(e);
+  }
+
   const tab=preopenedTab || window.open('about:blank','_blank');
   if(!tab){
    alert('Chrome blocked the AI tab. Allow pop-ups for the EXAM website and try again.');
@@ -1680,78 +1685,47 @@ SAVED ANSWERS:
    tab.close();
    return;
   }
-  if(!tab){
-   alert('Chrome blocked the AI tab. Allow pop-ups for the EXAM website and try again.');
-   return;
-  }
-  tab.location.href=choice==='1'
-   ?'https://chatgpt.com/':'https://gemini.google.com/app';
 
-  const records=[];
-  for(let i=0;i<state.fileCount;i++){
-   const f=await dbGet('file-'+i);
-   if(f && f.blob)records.push(f);
-  }
-  if(!records.length){
-   alert('No saved examination files were found. Your answers remain saved.');
-   return;
-  }
-
-  const paperFiles=records.map((f,i)=>
-   new File([f.blob],f.name||`paper-${i+1}`,{type:f.type||'application/octet-stream'})
-  );
-  const answerFile=new File([examinerPrompt],
-   'exam-app-answers-and-examiner-instructions.txt',{type:'text/plain'});
-  const allFiles=[...paperFiles,answerFile];
-
+  let clipboardReady=false;
   try{
-   await navigator.clipboard.writeText(examinerPrompt);
+   await clipboardTask;
+   clipboardReady=true;
   }catch(e){
    console.warn('Clipboard unavailable:',e);
   }
 
-  // Use native file sharing if this desktop browser supports it.
-  if(navigator.share && navigator.canShare){
-   try{
-    if(navigator.canShare({files:allFiles})){
-     await navigator.share({
-      title:state.name+' - ESSLCE examination',
-      text:examinerPrompt,
-      files:allFiles
-     });
-     return;
-    }
-   }catch(e){
-    console.warn('Native sharing unavailable or cancelled:',e);
+  let pdfRecord=null;
+  for(let i=0;i<state.fileCount;i++){
+   const f=await dbGet('file-'+i);
+   if(f && f.blob &&
+      ((f.type||'').toLowerCase()==='application/pdf' ||
+       (f.name||'').toLowerCase().endsWith('.pdf'))){
+    pdfRecord=f;
+    break;
    }
   }
 
-  // Fallback: one ZIP containing every original paper file and the answer list.
-  try{
-   const entries=[];
-   for(let i=0;i<paperFiles.length;i++){
-    entries.push({
-     name:paperFiles[i].name.replace(/[\/\\]/g,'_'),
-     data:new Uint8Array(await paperFiles[i].arrayBuffer())
-    });
-   }
-   entries.push({
-    name:answerFile.name,
-    data:new Uint8Array(await answerFile.arrayBuffer())
-   });
-
-   const zip=await createExamZip(entries);
-   const safeName=(state.name||'exam').replace(/[^a-z0-9_-]+/gi,'-').slice(0,50)||'exam';
-   downloadBlob(zip,safeName+'-complete-submission.zip');
-
-   alert('Your AI chat is open. The complete ZIP package is downloading, and the examiner instructions were copied. Attach the ZIP if accepted by the AI; otherwise extract it and attach the original paper files and answer text.');
-  }catch(e){
-   console.error('Could not create submission package:',e);
-   alert('The ZIP package could not be created. Your answers are still saved. Please try again.');
+  if(!pdfRecord){
+   tab.close();
+   alert('No original PDF was found. Your saved answers are safe.');
+   return;
   }
+
+  tab.location.href=choice==='1'
+   ?'https://chatgpt.com/'
+   :'https://gemini.google.com/app';
+
+  const pdfName=(pdfRecord.name||'original-examination.pdf')
+   .replace(/[\\/]/g,'_');
+
+  downloadBlob(pdfRecord.blob,pdfName);
+
+  alert('Your AI chat is open. Only the original PDF is downloading. '+
+   (clipboardReady
+    ?'Your answers and examiner instructions have been copied. Attach the PDF and paste the instructions.'
+    :'Clipboard access failed. Please try copying your instructions again.'));
   return;
  }
-
  const files=[];
  for(let i=0;i<state.fileCount;i++){
   const f=await dbGet('file-'+i);
