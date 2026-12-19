@@ -1640,6 +1640,38 @@ SAVED ANSWERS:
  `\n\nAnswered: ${answerCount()} / ${state.count}`;
 
  const desktop=window.matchMedia('(min-width:900px) and (hover:hover) and (pointer:fine)').matches;
+
+ if(desktop){
+  const choice=prompt('Choose AI:\n1 = ChatGPT\n2 = Gemini','1');
+  if(choice!=='1' && choice!=='2')return;
+
+  // Open immediately while the button-click permission is active.
+  const tab=window.open(
+   choice==='1'?'https://chatgpt.com/':'https://gemini.google.com/app',
+   '_blank'
+  );
+  if(!tab){
+   alert('Chrome blocked the AI tab. Allow pop-ups for the EXAM website and try again.');
+   return;
+  }
+
+  const files=[];
+  for(let i=0;i<state.fileCount;i++){
+   const f=await dbGet('file-'+i);
+   if(f)files.push(f);
+  }
+
+  try{await navigator.clipboard.writeText(examinerPrompt)}catch(e){
+   console.warn('Clipboard unavailable:',e);
+  }
+
+  downloadBlob(new Blob([examinerPrompt],{type:'text/plain'}),'exam-app-answers-and-instructions.txt');
+  for(const f of files)downloadBlob(f.blob,f.name);
+
+  alert('AI opened. Attach the downloaded paper and images. Paste the copied examiner instructions and answers into the AI chat.');
+  return;
+ }
+
  const files=[];
  for(let i=0;i<state.fileCount;i++){
   const f=await dbGet('file-'+i);
@@ -1650,7 +1682,7 @@ SAVED ANSWERS:
 
  if(navigator.share){
   try{
-   if(!desktop || (navigator.canShare && navigator.canShare({files:payload.files}))){
+   if(!navigator.canShare || navigator.canShare({files:payload.files})){
     await navigator.share(payload);
     return;
    }
@@ -1659,23 +1691,9 @@ SAVED ANSWERS:
    console.warn('Native sharing failed:',e);
   }
  }
-
- if(desktop){
-  const choice=prompt('Desktop sharing is unavailable. Choose AI:\n1 = ChatGPT\n2 = Gemini','1');
-  if(choice!=='1' && choice!=='2')return;
-  const url=choice==='1'?'https://chatgpt.com/':'https://gemini.google.com/app';
-  const tab=window.open(url,'_blank');
-  if(!tab){alert('Allow pop-ups for EXAM and try again.');return}
-  try{await navigator.clipboard.writeText(examinerPrompt)}catch(e){}
-  downloadBlob(answerFile,answerFile.name);
-  for(const f of files)downloadBlob(f,f.name);
-  alert('AI opened. Examiner instructions and answers copied if clipboard access is allowed. Attach the downloaded files.');
-  return;
- }
-
  downloadBlob(answerFile,answerFile.name);
  for(const f of files)downloadBlob(f,f.name);
- alert('Your answers and paper files have been downloaded for sharing.');
+ alert('Your answer list and paper files have been downloaded.');
 }
 function downloadBlob(blob,name){const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1500)}
 
