@@ -1624,75 +1624,58 @@ async function renderPaper(){
  }else viewer.textContent='Preview is not available for this file type. You can still share the original file.';
 }
 async function prepareShare(){
- const answerText=`${state.name}\n\nMy selected answers:\n`+
-  Array.from({length:state.count},(_,i)=>
-   `${i+1}. ${state.answers[i+1]||'Unanswered'}`
-  ).join('\n')+
-  `\n\nAnswered: ${answerCount()} / ${state.count}`;
+ const examinerPrompt=`Act as an expert Ethiopian ESSLCE examiner.
+Read the attached original examination paper and compare every saved answer.
+Mark every question, including unanswered questions.
+Calculate the score and percentage.
+Explain incorrect answers with clear reasoning.
+Do not invent missing questions or information.
+
+${state.name}
+
+SAVED ANSWERS:
+`+Array.from({length:state.count},(_,i)=>
+ `${i+1}. ${state.answers[i+1]||'Unanswered'}`
+ ).join('\n')+
+ `\n\nAnswered: ${answerCount()} / ${state.count}`;
 
  const desktop=window.matchMedia('(min-width:900px) and (hover:hover) and (pointer:fine)').matches;
-
- if(desktop){
-  const choice=prompt('Choose AI:\n1 = ChatGPT\n2 = Gemini','1');
-  if(choice!=='1' && choice!=='2')return;
-
-  const aiUrl=choice==='1'
-   ? 'https://chatgpt.com/'
-   : 'https://gemini.google.com/app';
-
-  const aiWindow=window.open(aiUrl,'_blank');
-  if(!aiWindow){
-   alert('Allow pop-ups for EXAM app, then try again.');
-   return;
-  }
-
-  const filesToShare=[];
-  for(let i=0;i<state.fileCount;i++){
-   const f=await dbGet('file-'+i);
-   if(f)filesToShare.push(f);
-  }
-
-  try{
-   await navigator.clipboard.writeText(answerText);
-  }catch(e){
-   console.warn('Clipboard unavailable:',e);
-  }
-
-  downloadBlob(new Blob([answerText],{type:'text/plain'}),'exam-app-answers.txt');
-
-  for(const f of filesToShare){
-   downloadBlob(f.blob,f.name);
-  }
-
-  alert('AI opened in a new tab. Answers copied if clipboard permission is available. Attach the downloaded PDF and images to the AI chat.');
-  return;
- }
-
- const filesToShare=[];
+ const files=[];
  for(let i=0;i<state.fileCount;i++){
   const f=await dbGet('file-'+i);
-  if(f)filesToShare.push(new File([f.blob],f.name,{type:f.type||'application/octet-stream'}));
+  if(f)files.push(new File([f.blob],f.name,{type:f.type||'application/octet-stream'}));
  }
- const answerFile=new File([answerText],'exam-app-answers.txt',{type:'text/plain'});
+ const answerFile=new File([examinerPrompt],'exam-app-answers-and-instructions.txt',{type:'text/plain'});
+ const payload={title:state.name,text:examinerPrompt,files:[...files,answerFile]};
 
  if(navigator.share){
   try{
-   const payload={title:state.name,text:answerText,files:[...filesToShare,answerFile]};
-   if(!navigator.canShare||navigator.canShare({files:payload.files})){
+   if(!desktop || (navigator.canShare && navigator.canShare({files:payload.files}))){
     await navigator.share(payload);
     return;
    }
-   await navigator.share({title:state.name,text:answerText});
-   alert('Your answers were shared. Attach the original paper separately if needed.');
-   return;
   }catch(e){
    if(e.name==='AbortError')return;
-   console.error(e);
+   console.warn('Native sharing failed:',e);
   }
  }
- downloadBlob(new Blob([answerText],{type:'text/plain'}),'exam-app-answers.txt');
- for(const f of filesToShare)downloadBlob(f,f.name);
- alert('Your answer list and paper files have been downloaded. Attach them in ChatGPT or Gemini.');
+
+ if(desktop){
+  const choice=prompt('Desktop sharing is unavailable. Choose AI:\n1 = ChatGPT\n2 = Gemini','1');
+  if(choice!=='1' && choice!=='2')return;
+  const url=choice==='1'?'https://chatgpt.com/':'https://gemini.google.com/app';
+  const tab=window.open(url,'_blank');
+  if(!tab){alert('Allow pop-ups for EXAM and try again.');return}
+  try{await navigator.clipboard.writeText(examinerPrompt)}catch(e){}
+  downloadBlob(answerFile,answerFile.name);
+  for(const f of files)downloadBlob(f,f.name);
+  alert('AI opened. Examiner instructions and answers copied if clipboard access is allowed. Attach the downloaded files.');
+  return;
+ }
+
+ downloadBlob(answerFile,answerFile.name);
+ for(const f of files)downloadBlob(f,f.name);
+ alert('Your answers and paper files have been downloaded for sharing.');
 }
 function downloadBlob(blob,name){const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1500)}
 
