@@ -1206,6 +1206,38 @@ html.windows-desktop input:disabled {
   box-shadow: none;
 }
 </style>
+
+<style id="exam-continuous-desktop-navigator">
+@media (min-width:900px) and (hover:hover) and (pointer:fine) {
+  #exam #questionNavigator[open] {
+    left:8px!important; right:8px!important;
+    top:8px!important; bottom:8px!important;
+    max-height:none!important; overflow-y:auto!important;
+    padding:16px!important; z-index:4000!important;
+  }
+  #exam #questionNavigator[open] #questionGrid {
+    display:grid!important;
+    grid-template-columns:repeat(10,minmax(0,1fr))!important;
+    gap:0!important; max-height:none!important;
+    overflow:visible!important;
+  }
+  #exam #questionGrid .qnum {
+    display:flex!important; align-items:center!important;
+    justify-content:center!important; min-width:0!important;
+    min-height:34px!important; width:100%!important;
+    margin:0!important; padding:2px!important;
+    border:0!important; border-radius:0!important;
+    box-shadow:none!important; background:transparent!important;
+    font-size:14px!important; font-weight:600!important;
+    white-space:nowrap!important;
+  }
+  #exam #questionGrid .qnum.done { color:#16803c!important; }
+  #exam #questionGrid .qnum.current {
+    text-decoration:underline!important;
+    font-weight:900!important;
+  }
+}
+</style>
 </head>
 <body>
 <header><div class="brand">EXAM <span>app</span></div><small>Personal examination workspace</small></header>
@@ -1393,7 +1425,7 @@ function render(){
  b.className='qnum'+(state.answers[i]?' done':'')+(i===current?' current':'')+(state.flagged.includes(i)?' flagged':'');
  b.title='Question '+i+(state.flagged.includes(i)?' · Flagged for review':'');
  b.setAttribute('aria-label',b.title);
-b.textContent=i;
+b.textContent=state.answers[i] ? (i+' · '+state.answers[i]) : String(i);
  b.onclick=()=>{
    state.current=i;
    const nav=$('questionNavigator');
