@@ -1406,7 +1406,9 @@ function render(){
  flag.className=state.flagged.includes(current)?'active':'';
  flag.title=state.flagged.includes(current)?'Remove question flag':'Flag question for review';
  flag.setAttribute('aria-label',flag.title);
+ flag.disabled=!!state.submitted;
  flag.onclick=()=>{
+   if(!state||state.submitted)return;
    if(!Array.isArray(state.flagged))state.flagged=[];
    if(state.flagged.includes(current)){
      state.flagged=state.flagged.filter(x=>x!==current);
@@ -1419,8 +1421,24 @@ function render(){
  };
  $('choices').appendChild(flag);
 
- ['A','B','C','D','E'].forEach(letter=>{if(letter==='E'&&!state.useE)return;const b=document.createElement('button');b.className='choice'+(state.answers[current]===letter?' selected':'');b.textContent=letter;b.onclick=()=>{state.answers[current]=letter;if(current<n)state.current=current+1;saveState();render()};$('choices').appendChild(b)});
- $('prevBtn').disabled=current<=1;$('nextBtn').disabled=current>=n;
+ ['A','B','C','D','E'].forEach(letter=>{
+   if(letter==='E'&&!state.useE)return;
+   const b=document.createElement('button');
+   b.className='choice'+(state.answers[current]===letter?' selected':'');
+   b.textContent=letter;
+   b.disabled=!!state.submitted;
+   b.onclick=()=>{
+     if(!state||state.submitted)return;
+     state.answers[current]=letter;
+     if(current<n)state.current=current+1;
+     saveState();
+     render();
+   };
+   $('choices').appendChild(b);
+ });
+ $('prevBtn').disabled=current<=1;
+ $('nextBtn').disabled=current>=n;
+ $('clearBtn').disabled=!!state.submitted;
  $('questionGrid').innerHTML='';for(let i=1;i<=n;i++){const b=document.createElement('button');
  b.className='qnum'+(state.answers[i]?' done':'')+(i===current?' current':'')+(state.flagged.includes(i)?' flagged':'');
  b.title='Question '+i+(state.flagged.includes(i)?' · Flagged for review':'');
@@ -1933,6 +1951,13 @@ function expire(){
  saveState();
  clearInterval(timerHandle);
  timerHandle=null;
+
+ const desktop=!/Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+ $('shareExpired').textContent=desktop?'NEXT TO SHARE':'SHARE EXAM NOW';
+
+ // Re-render the exam so all answer-changing controls become disabled.
+ if(currentScreen==='exam')render();
+
  $('expiredAlert').classList.remove('hidden');
  $('timer').textContent='00:00:00';
  $('finishBtn').textContent='Share exam now';
@@ -2023,7 +2048,12 @@ $('exitPdfFocus').onclick=()=>{
 };
 $('prevBtn').onclick=()=>{if(state.current>1){state.current--;saveState();render()}};
 $('nextBtn').onclick=()=>{if(state.current<state.count){state.current++;saveState();render()}};
-$('clearBtn').onclick=()=>{delete state.answers[state.current];saveState();render()};
+$('clearBtn').onclick=()=>{
+ if(!state||state.submitted)return;
+ delete state.answers[state.current];
+ saveState();
+ render();
+};
 $('finishBtn').onclick=async()=>{
  // Confirm while EXAM is still the active tab.
  if(!state.submitted&&!confirm('Finish this examination now?'))return;
@@ -2038,7 +2068,13 @@ $('finishBtn').onclick=async()=>{
  navigateTo('results');
  await prepareShare(reservedTab);
 };
-$('shareExpired').onclick=prepareShare;$('shareAgain').onclick=prepareShare;
+$('shareExpired').onclick=async()=>{
+ const desktop=!/Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+ // Reserve the desktop AI tab directly from the user's tap.
+ const reservedTab=desktop?window.open('about:blank','_blank'):null;
+ await prepareShare(reservedTab);
+};
+$('shareAgain').onclick=prepareShare;
 $('saveScore').onclick=()=>{const score=$('score').value,outof=$('scoreOutOf').value;if(score===''||outof===''||Number(outof)<=0||Number(score)<0||Number(score)>Number(outof)){alert('Enter a valid score and total.');return}localStorage.setItem('paperMasterLastScore',`${score}/${outof}`);$('scoreSaved').textContent=`Saved score: ${score} / ${outof}`};
 $('newExam').onclick=()=>{if(!confirm('Start a new examination? The current attempt will be replaced.'))return;clearInterval(timerHandle);timerHandle=null;localStorage.removeItem('paperMasterState');state=null;files=[];currentPaperIndex=0;$('paperFiles').value='';$('fileList').textContent='No paper selected yet.';navigateTo('home',{replace:true})};
 initializeNavigation('home');
