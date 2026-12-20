@@ -2042,7 +2042,7 @@ if (groupHostParams.get('groupHost') === 'enable') {
   history.replaceState(history.state, '', location.pathname + location.hash);
 }
 $('groupMode').onclick=()=>{
-  location.href = 'http://127.0.0.1:3000/host';
+  location.href = 'http://10.33.35.87:3000/host';
 };
 $('backHome').onclick=()=>navigateTo('home',{replace:true});
 $('resumeExam').onclick=()=>{if(!state)return;if(state.submitted){renderResults();navigateTo('results')}else{navigateTo('exam');render();renderPaper();if(!timerHandle)startTimer()}};
