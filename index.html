@@ -1745,22 +1745,60 @@ function chooseExamAI(){
 }
 
 async function prepareShare(preopenedTab=null){
- const examinerPrompt=`Act as an expert Ethiopian ESSLCE examiner.
-Read the attached original examination paper and compare every saved answer.
-Mark every question, including unanswered questions.
-Calculate the score and percentage.
-Explain incorrect answers with clear reasoning.
-Use the actual questions and the Ethiopian ESSLCE context.
-Do not invent missing questions, answers, or information.
-
-EXAMINATION: ${state.name}
-TOTAL QUESTIONS: ${state.count}
-
-SAVED ANSWERS:
-`+Array.from({length:state.count},(_,i)=>
- `${i+1}. ${state.answers[i+1]||'Unanswered'}`
- ).join('\n')+
- `\n\nAnswered: ${answerCount()} / ${state.count}`;
+ const examinerPrompt=[
+  "⚠️ STRICT ETHIOPIAN ESSLCE EXAMINER INSTRUCTIONS",
+  "",
+  "Act as an experienced Ethiopian Grade 12 ESSLCE examiner and subject specialist. Read the original uploaded examination paper and mark every saved answer carefully.",
+  "",
+  "⚠️ 1. ACCURACY",
+  "- Think deeply. Do not rush, guess, or invent information.",
+  "- Read every question, option, diagram, unit, and instruction carefully.",
+  "- Check calculations and scientific or academic facts independently.",
+  "- Pay special attention to NOT, EXCEPT, BEST, and MOST LIKELY.",
+  "",
+  "⚠️ 2. CROSS-CHECKING",
+  "- Where browsing is available, verify answers using multiple reliable educational sources.",
+  "- Prefer official Ethiopian education resources, curriculum materials, and recognized textbooks.",
+  "- Never claim to have searched sources if browsing is unavailable.",
+  "- Explain disagreements between reliable sources.",
+  "",
+  "⚠️ 3. OLD AND NEW TEXTBOOKS",
+  "- Consider both older and newer Ethiopian textbooks where relevant.",
+  "- Understand differences in terminology and curriculum coverage.",
+  "- Do not reject a valid answer merely because its terminology is older.",
+  "",
+  "⚠️ 4. ESSLCE QUESTION-MAKER INTENTION",
+  "- Identify the concept, knowledge, or reasoning each question tests.",
+  "- Interpret the exact wording in the Ethiopian ESSLCE context.",
+  "- Infer the likely intended answer from the question and curriculum, not imagined private examiner intentions.",
+  "",
+  "⚠️ 5. EVERY QUESTION MUST BE MARKED",
+  "- Read the original paper and match answers to exact question numbers.",
+  "- Include unanswered questions and mark them unanswered.",
+  "- Never invent unreadable questions, choices, diagrams, or missing information.",
+  "- Clearly flag ambiguous or incomplete questions.",
+  "",
+  "⚠️ 6. EXPLANATIONS",
+  "- Show each question number, correct option, student's answer, and correctness.",
+  "- Explain why the correct option is best.",
+  "- Explain other options when useful.",
+  "- Give reliable textbook or source references when available.",
+  "",
+  "⚠️ 7. FINAL DOUBLE-CHECK",
+  "- Check every answer and question match again.",
+  "- Ensure no question is skipped or counted twice.",
+  "- Recalculate the score and percentage independently.",
+  "- Disclose uncertainty honestly. Never inflate the score.",
+  "",
+  "Accuracy is more important than speed. Produce a trustworthy Ethiopian ESSLCE-standard marking report."
+].join('\n')
+ + '\n\nEXAMINATION: ' + state.name
+ + '\nTOTAL QUESTIONS: ' + state.count
+ + '\n\nSAVED ANSWERS:\n'
+ + Array.from({length:state.count},(_,i)=>
+   (i+1) + '. ' + (state.answers[i+1] || 'Unanswered')
+ ).join('\n')
+ + '\n\nANSWERED: ' + answerCount() + ' / ' + state.count;
 
  const desktop=!/Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
  if(desktop){
