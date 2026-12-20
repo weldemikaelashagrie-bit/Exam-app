@@ -2042,11 +2042,7 @@ if (groupHostParams.get('groupHost') === 'enable') {
   history.replaceState(history.state, '', location.pathname + location.hash);
 }
 $('groupMode').onclick=()=>{
-  let isHost = false;
-  try { isHost = localStorage.getItem('examGroupDeviceRole') === 'host'; } catch(e) {}
-  location.href = isHost
-    ? 'http://127.0.0.1:3000/host'
-    : 'http://10.163.91.161:3000/';
+  location.href = 'http://127.0.0.1:3000/host';
 };
 $('backHome').onclick=()=>navigateTo('home',{replace:true});
 $('resumeExam').onclick=()=>{if(!state)return;if(state.submitted){renderResults();navigateTo('results')}else{navigateTo('exam');render();renderPaper();if(!timerHandle)startTimer()}};
