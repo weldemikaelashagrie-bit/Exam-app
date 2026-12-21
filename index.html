@@ -23,7 +23,7 @@ input,button{font:inherit}input[type=number],input[type=text],input[type=file]{w
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}.btn{border:0;border-radius:10px;padding:12px 16px;font-weight:750;cursor:pointer;background:var(--blue);color:white}.btn.secondary{background:#e9effa;color:var(--navy)}.btn.gold{background:var(--gold);color:#1c2433}.btn:disabled{opacity:.45;cursor:not-allowed}
 .note{font-size:13px;color:var(--muted);line-height:1.5}.hidden{display:none!important}
 .hero{background:linear-gradient(135deg,#14213d,#233d6c);color:white;border-radius:18px;padding:25px;margin-bottom:16px}.hero h1{font-size:27px;margin-bottom:7px}.hero p{color:#d6deed;margin-bottom:0}
-.modegrid{display:grid;grid-template-columns:1fr 1fr;gap:14px}.modecard{border:1px solid var(--line);background:white;border-radius:16px;padding:20px;text-align:left;min-height:170px}.modecard h2{margin:10px 0 7px}.modecard p{color:var(--muted);line-height:1.5}.modeicon{font-size:27px}.modecard:disabled{opacity:.72;cursor:not-allowed}
+.modegrid{display:grid;grid-template-columns:1fr 1fr;gap:14px}.modecard{border:1px solid var(--line);background:white;border-radius:16px;padding:20px;text-align:left;min-height:170px;display:block;color:inherit;text-decoration:none}.modecard h2{margin:10px 0 7px}.modecard p{color:var(--muted);line-height:1.5}.modeicon{font-size:27px}.modecard:disabled{opacity:.72;cursor:not-allowed}
 .timer{font-size:36px;font-weight:850;letter-spacing:1px;text-align:center;color:var(--green);font-variant-numeric:tabular-nums}
 .examtop{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}.progress{height:8px;background:#e8edf5;border-radius:20px;overflow:hidden;margin:12px 0}.progress>div{height:100%;background:var(--blue);width:0}
 .qgrid{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:7px;margin-top:12px}.qnum{padding:9px 2px;border:1px solid var(--line);border-radius:8px;background:white;color:var(--ink);cursor:pointer}.qnum.done{background:#e8f6ee;border-color:#a9ddbd}.qnum.current{outline:2px solid var(--blue);outline-offset:1px}
@@ -1247,7 +1247,7 @@ html.windows-desktop input:disabled {
  <div class="panel"><h2>Choose your examination mode</h2>
   <div class="modegrid">
    <button id="individualMode" class="modecard"><div class="modeicon">📝</div><h2>Individual Examination</h2><p>Upload a paper, set your time, answer questions, save your progress, and share your answers.</p><span class="status">Available now</span></button>
-   <button id="groupMode" class="modecard"><div class="modeicon">👥</div><h2>Group Competition</h2><p>Create or join a shared competition with synchronized timing and results.</p><span class="status">Available now</span></button>
+   <a id="groupMode" class="modecard" href="http://10.33.35.87:3000/host"><div class="modeicon">👥</div><h2>Group Competition</h2><p>Create or join a shared competition with synchronized timing and results.</p><span class="status">Available now</span></a>
   </div>
  </div>
  <button id="resumeExam" class="btn gold hidden" style="width:100%;margin-bottom:14px">Resume active examination</button>
@@ -2041,9 +2041,7 @@ if (groupHostParams.get('groupHost') === 'enable') {
   try { localStorage.setItem('examGroupDeviceRole', 'host'); } catch(e) {}
   history.replaceState(history.state, '', location.pathname + location.hash);
 }
-$('groupMode').onclick=()=>{
-  location.href = 'http://10.33.35.87:3000/host';
-};
+// Group Competition uses the direct link on its card.
 $('backHome').onclick=()=>navigateTo('home',{replace:true});
 $('resumeExam').onclick=()=>{if(!state)return;if(state.submitted){renderResults();navigateTo('results')}else{navigateTo('exam');render();renderPaper();if(!timerHandle)startTimer()}};
 $('returnExam').onclick=()=>{if(!state)return;if(state.submitted){renderResults();navigateTo('results')}else{navigateTo('exam');render();renderPaper();if(!timerHandle)startTimer()}};
