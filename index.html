@@ -1238,6 +1238,21 @@ html.windows-desktop input:disabled {
   }
 }
 </style>
+
+<style id="answer-checkup-styles">
+.answer-checkup{margin-top:22px;padding:14px;border:1px solid var(--line,#d8dce8);border-radius:14px;background:var(--panel,#fff)}
+.answer-checkup h3{margin:0 0 7px;font-size:1.08rem}
+.checkup-summary{position:sticky;top:6px;z-index:2;margin:12px 0;padding:12px;border-radius:10px;background:#eef2ff;color:#172554;font-weight:800;line-height:1.5}
+.checkup-row{display:grid;grid-template-columns:minmax(68px,1fr) auto;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line,#e5e7eb)}
+.checkup-question{font-weight:800}
+.checkup-answer{font-size:.92rem;color:var(--muted,#667085);margin-top:3px}
+.checkup-actions{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.checkup-actions button{min-height:38px;padding:7px 10px;border:1px solid #cbd5e1;border-radius:8px;background:#fff;color:#172033;font-weight:800}
+.checkup-actions button[aria-pressed="true"]{outline:2px solid currentColor;outline-offset:1px}
+.checkup-actions .right-mark[aria-pressed="true"]{background:#dcfce7;border-color:#15803d;color:#166534}
+.checkup-actions .wrong-mark[aria-pressed="true"]{background:#fee2e2;border-color:#b91c1c;color:#991b1b}
+@media(max-width:480px){.checkup-row{grid-template-columns:1fr}.checkup-actions{justify-content:flex-start}}
+</style>
 </head>
 <body>
 <header><div class="brand">EXAM <span>app</span></div><small>Personal examination workspace</small></header>
@@ -1247,7 +1262,7 @@ html.windows-desktop input:disabled {
  <div class="panel"><h2>Choose your examination mode</h2>
   <div class="modegrid">
    <button id="individualMode" class="modecard"><div class="modeicon">📝</div><h2>Individual Examination</h2><p>Upload a paper, set your time, answer questions, save your progress, and share your answers.</p><span class="status">Available now</span></button>
-   <a id="groupMode" class="modecard" href="http://10.33.35.87:3000/host"><div class="modeicon">👥</div><h2>Group Competition</h2><p>Create or join a shared competition with synchronized timing and results.</p><span class="status">Available now</span></a>
+   <a id="groupMode" class="modecard" href="http://127.0.0.1:3000/host"><div class="modeicon">👥</div><h2>Group Competition</h2><p>Create or join a shared competition with synchronized timing and results.</p><span class="status">Available now</span></a>
   </div>
  </div>
  <button id="resumeExam" class="btn gold hidden" style="width:100%;margin-bottom:14px">Resume active examination</button>
@@ -1286,6 +1301,12 @@ html.windows-desktop input:disabled {
 <div class="examtop"><h2>Examination submitted</h2><button id="resultsHome" class="btn secondary">Back to home</button></div>
 <div class="resultbig" id="resultAnswered">0 answered</div><p class="note" id="resultSummary"></p>
 <button id="shareAgain" class="btn" style="width:100%">Share paper and answers again</button>
+<section id="answerCheckup" class="answer-checkup" aria-label="Answer sheet and check-up">
+ <h3>Answer Sheet · Check-up</h3>
+ <p class="note">Your saved choices are original answers. Mark each one after checking your trusted answer source.</p>
+ <div id="checkupSummary" class="checkup-summary" aria-live="polite">Correct: 0 · Wrong: 0 · Unchecked: 0 · Score: 0%</div>
+ <div id="checkupList" class="checkup-list"></div>
+</section>
 <div class="grid2" style="margin-top:16px"><div><label for="score">My score (manual entry)</label><input id="score" type="number" min="0" step="any" placeholder="e.g. 82"></div><div><label for="scoreOutOf">Score out of</label><input id="scoreOutOf" type="number" min="1" step="any" placeholder="e.g. 100"></div></div>
 <button id="saveScore" class="btn secondary" style="width:100%;margin-top:12px">Save my score</button><p id="scoreSaved" class="note"></p>
 <button id="newExam" class="btn secondary" style="width:100%;margin-top:10px">Start a new examination</button>
@@ -1347,6 +1368,23 @@ function initializeNavigation(screen){
 function renderResults(summary='Your previous examination was restored.'){
  $('resultAnswered').textContent=answerCount()+' / '+state.count+' questions answered';
  $('resultSummary').textContent=summary;
+ if(!state.checks||typeof state.checks!=='object'||Array.isArray(state.checks))state.checks={};
+ renderAnswerCheckup();
+}
+function renderAnswerCheckup(){
+ if(!state)return;
+ if(!state.checks||typeof state.checks!=='object'||Array.isArray(state.checks))state.checks={};
+ let right=0,wrong=0,unchecked=0;
+ const rows=[];
+ for(let q=1;q<=state.count;q++){
+  const answer=state.answers&&state.answers[q]?String(state.answers[q]):'Unanswered';
+  const mark=state.checks[q];
+  if(mark==='right')right++;else if(mark==='wrong')wrong++;else unchecked++;
+  rows.push(`<div class="checkup-row"><div><div class="checkup-question">Question ${q}</div><div class="checkup-answer">Your original answer: ${answer}</div></div><div class="checkup-actions"><button type="button" class="right-mark" data-check-question="${q}" data-check-mark="right" aria-pressed="${mark==='right'?'true':'false'}">✓ RIGHT</button><button type="button" class="wrong-mark" data-check-question="${q}" data-check-mark="wrong" aria-pressed="${mark==='wrong'?'true':'false'}">✕ WRONG</button></div></div>`);
+ }
+ const percent=state.count?Math.round(right/state.count*100):0;
+ $('checkupSummary').textContent=`Correct: ${right}/${state.count} · Wrong: ${wrong} · Unchecked: ${unchecked} · Score: ${percent}%`;
+ $('checkupList').innerHTML=rows.join('');
 }
 function handlePopState(event){
  if(pdfFocusActive){
@@ -2055,7 +2093,7 @@ $('startBtn').onclick=async()=>{
  if(!Number.isInteger(count)||count<1||count>300||!Number.isFinite(duration)||duration<1||duration>600){alert('Enter a valid question count and duration.');return}
  try{await dbReady;for(let i=0;i<files.length;i++)await dbPut('file-'+i,{blob:files[i],name:files[i].name,type:files[i].type})}
  catch(e){alert('The paper could not be saved on this device. Try a smaller file or check available storage.');return}
- currentPaperIndex=0;state={name:$('examName').value.trim()||'My examination',count,duration,fileCount:files.length,answers:{},current:1,deadline:Date.now()+duration*60000,remainingMs:duration*60000,paused:false,submitted:false};
+ currentPaperIndex=0;state={name:$('examName').value.trim()||'My examination',count,duration,fileCount:files.length,answers:{},checks:{},current:1,deadline:Date.now()+duration*60000,remainingMs:duration*60000,paused:false,submitted:false};
  saveState();$('expiredAlert').classList.add('hidden');navigateTo('exam');render();await renderPaper();startTimer();
 };
 $('paperPrev').onclick=()=>{if(currentPaperIndex>0){currentPaperIndex--;renderPaper()}};
@@ -2086,6 +2124,17 @@ $('clearBtn').onclick=()=>{
  saveState();
  render();
 };
+$('checkupList').addEventListener('click',event=>{
+ const button=event.target.closest('button[data-check-question][data-check-mark]');
+ if(!button||!state||!state.submitted)return;
+ const q=Number(button.dataset.checkQuestion),mark=button.dataset.checkMark;
+ if(!Number.isInteger(q)||q<1||q>state.count||!['right','wrong'].includes(mark))return;
+ if(!state.checks||typeof state.checks!=='object'||Array.isArray(state.checks))state.checks={};
+ if(state.checks[q]===mark)delete state.checks[q];
+ else state.checks[q]=mark;
+ saveState();
+ renderAnswerCheckup();
+});
 $('finishBtn').onclick=async()=>{
  // Confirm while EXAM is still the active tab.
  if(!state.submitted&&!confirm('Finish this examination now?'))return;
