@@ -1300,16 +1300,21 @@ html.windows-desktop input:disabled {
 <section id="results" class="panel hidden">
 <div class="examtop"><h2>Examination submitted</h2><button id="resultsHome" class="btn secondary">Back to home</button></div>
 <div class="resultbig" id="resultAnswered">0 answered</div><p class="note" id="resultSummary"></p>
+<button id="openAnswerSheet" class="btn secondary" style="width:100%;margin:12px 0">Open separate Answer Sheet &amp; Check-up</button>
 <button id="shareAgain" class="btn" style="width:100%">Share paper and answers again</button>
+
+<div class="grid2" style="margin-top:16px"><div><label for="score">My score (manual entry)</label><input id="score" type="number" min="0" step="any" placeholder="e.g. 82"></div><div><label for="scoreOutOf">Score out of</label><input id="scoreOutOf" type="number" min="1" step="any" placeholder="e.g. 100"></div></div>
+<button id="saveScore" class="btn secondary" style="width:100%;margin-top:12px">Save my score</button><p id="scoreSaved" class="note"></p>
+<button id="newExam" class="btn secondary" style="width:100%;margin-top:10px">Start a new examination</button>
+</section>
+<section id="answerSheetScreen" class="panel hidden">
+<div class="examtop"><h2>Answer Sheet &amp; Check-up</h2><button id="backFromAnswerSheet" class="btn secondary">Back to results</button></div>
 <section id="answerCheckup" class="answer-checkup" aria-label="Answer sheet and check-up">
  <h3>Answer Sheet · Check-up</h3>
  <p class="note">Your saved choices are original answers. Mark each one after checking your trusted answer source.</p>
  <div id="checkupSummary" class="checkup-summary" aria-live="polite">Correct: 0 · Wrong: 0 · Unchecked: 0 · Score: 0%</div>
  <div id="checkupList" class="checkup-list"></div>
 </section>
-<div class="grid2" style="margin-top:16px"><div><label for="score">My score (manual entry)</label><input id="score" type="number" min="0" step="any" placeholder="e.g. 82"></div><div><label for="scoreOutOf">Score out of</label><input id="scoreOutOf" type="number" min="1" step="any" placeholder="e.g. 100"></div></div>
-<button id="saveScore" class="btn secondary" style="width:100%;margin-top:12px">Save my score</button><p id="scoreSaved" class="note"></p>
-<button id="newExam" class="btn secondary" style="width:100%;margin-top:10px">Start a new examination</button>
 </section>
 <footer>EXAM app · Your answer choices are saved directly from your selections.</footer>
 </main>
@@ -1319,7 +1324,7 @@ const $=id=>document.getElementById(id);
 const DB_NAME='paper-master-db',STORE='papers';
 let db,dbReady,files=[],state=null,timerHandle=null,currentPaperIndex=0,paperObjectUrl=null,pdfDoc=null,pdfPage=1,pdfScale=1.25,pdfRenderTask=null,pdfLoadToken=0,pdfjsLib=null,pdfLibraryLoading=null,pdfPageObserver=null;
 const APP_HISTORY_KEY='examAppRoute';
-const SCREEN_IDS=['home','setup','exam','results'];
+const SCREEN_IDS=['home','setup','exam','results','answerSheetScreen'];
 let currentScreen='home';
 let pdfFocusActive=false;
 function openDB(){return new Promise((resolve,reject)=>{const req=indexedDB.open(DB_NAME,1);req.onupgradeneeded=()=>{if(!req.result.objectStoreNames.contains(STORE))req.result.createObjectStore(STORE)};req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error)})}
@@ -2085,6 +2090,8 @@ $('resumeExam').onclick=()=>{if(!state)return;if(state.submitted){renderResults(
 $('returnExam').onclick=()=>{if(!state)return;if(state.submitted){renderResults();navigateTo('results')}else{navigateTo('exam');render();renderPaper();if(!timerHandle)startTimer()}};
 $('backToSetup').onclick=()=>history.back();
 $('resultsHome').onclick=()=>navigateTo('home',{replace:true});
+$('openAnswerSheet').onclick=()=>{if(state&&state.submitted){renderAnswerCheckup();navigateTo('answerSheetScreen')}};
+$('backFromAnswerSheet').onclick=()=>navigateTo('results');
 $('paperFiles').addEventListener('change',e=>{files=Array.from(e.target.files||[]);$('fileList').textContent=files.length?files.map(f=>`${f.name} (${(f.size/1024/1024).toFixed(1)} MB)`).join(' · '):'No paper selected yet.'});
 $('startBtn').onclick=async()=>{
  const count=Number($('questionCount').value),duration=Number($('duration').value);
