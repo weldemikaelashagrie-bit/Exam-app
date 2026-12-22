@@ -1253,6 +1253,11 @@ html.windows-desktop input:disabled {
 .checkup-actions .wrong-mark[aria-pressed="true"]{background:#fee2e2;border-color:#b91c1c;color:#991b1b}
 @media(max-width:480px){.checkup-row{grid-template-columns:1fr}.checkup-actions{justify-content:flex-start}}
 </style>
+
+<style id="saved-exam-history-styles">
+#savedExamsScreen{background:linear-gradient(145deg,#fff 0%,#f6f7ff 100%)}.history-comparison{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:14px 0}.history-stat{padding:12px 8px;border:1px solid #e2e5f2;border-radius:13px;background:#fff;text-align:center}.history-stat span,.history-stat strong{display:block}.history-stat span{font-size:.72rem;color:#68718a}.history-stat strong{font-size:1.35rem;color:#252b55;margin-top:3px}.history-row{padding:12px 0;border-bottom:1px solid #e4e7f0}.history-row-top{display:flex;justify-content:space-between;align-items:center;gap:8px}.history-name{font-weight:850;color:#20264d;overflow-wrap:anywhere}.history-index{font-size:.7rem;font-weight:800;color:#5144a0;background:#eeecff;padding:4px 8px;border-radius:20px;white-space:nowrap}.history-date{font-size:.75rem;color:#778096;margin:4px 0 8px}.history-metrics{display:flex;align-items:center;gap:12px;flex-wrap:wrap;font-size:.78rem;color:#68718a}.history-metrics strong{margin-left:auto;color:#252b55;font-size:1rem}.metric-correct{color:#16834b;font-weight:800}.metric-wrong{color:#c33d48;font-weight:800}.history-track{height:5px;border-radius:9px;background:#e9ebf3;overflow:hidden;margin:8px 0}.history-track span{display:block;height:100%;border-radius:9px;background:linear-gradient(90deg,#25a56a,#55c68b)}.history-open{width:100%;padding:8px!important;min-height:34px!important}.history-empty{padding:22px 12px;text-align:center;color:#778096;background:#f7f8fc;border:1px dashed #ccd2e2;border-radius:14px}.answer-checkup{margin-top:8px!important;padding:10px!important}.checkup-row{display:grid!important;grid-template-columns:34px minmax(0,1fr) 70px!important;gap:6px!important;align-items:center!important;padding:3px 2px!important;min-height:34px!important}.checkup-qnum{font-size:.78rem;font-weight:850;color:#59627b}.checkup-answer{font-size:.8rem!important;margin:0!important;line-height:1.15;overflow-wrap:anywhere}.checkup-actions{display:flex!important;justify-content:flex-end!important;gap:5px!important;flex-wrap:nowrap!important}.checkup-actions button{width:29px!important;height:29px!important;min-width:29px!important;min-height:29px!important;padding:0!important;border-radius:50%!important;display:grid;place-items:center;font-size:15px!important;font-weight:900!important}.checkup-actions .right-mark[aria-pressed="true"]{background:#dcfce7!important;border-color:#15803d!important;color:#166534!important}.checkup-actions .wrong-mark[aria-pressed="true"]{background:#fee2e2!important;border-color:#b91c1c!important;color:#991b1b!important}.checkup-summary{position:static!important;margin:10px 0!important;padding:10px!important}.score-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;text-align:center}.score-grid span{display:grid;gap:2px}.score-grid b{font-size:1.05rem}.score-grid small{font-size:.62rem;letter-spacing:.04em}
+@media(max-width:480px){.history-comparison{gap:5px}.history-stat{padding:9px 3px}.history-stat strong{font-size:1.1rem}.checkup-row{grid-template-columns:30px minmax(0,1fr) 66px!important;gap:4px!important;padding:2px 0!important}.checkup-actions{justify-content:flex-end!important}.checkup-answer{font-size:.76rem!important}}
+</style>
 </head>
 <body>
 <header><div class="brand">EXAM <span>app</span></div><small>Personal examination workspace</small></header>
@@ -1277,8 +1282,14 @@ html.windows-desktop input:disabled {
 <div class="grid2"><div><label for="questionCount">Number of questions</label><input id="questionCount" type="number" min="1" max="300" value="100"></div><div><label for="duration">Duration (minutes)</label><input id="duration" type="number" min="1" max="600" value="120"></div></div>
 <p class="note" style="margin-top:12px">Your paper remains an original file. Read it and solve it yourself; use EXAM app to record your choices and manage time.</p>
 <button id="startBtn" class="btn" style="width:100%">Start examination</button>
+<button id="openSavedExams" class="btn secondary" type="button" style="width:100%;margin:10px 0 0">📚 Saved examination history</button>
 </section>
 
+<section id="savedExamsScreen" class="panel hidden" aria-label="Saved examination history">
+ <div class="examtop"><div><h2 style="margin:0">Saved examination history</h2><p class="note" style="margin:4px 0 0">Every attempt is kept separately, including repeated exam names.</p></div><button id="backFromSavedExams" class="btn secondary">Back</button></div>
+ <div id="historyComparison" class="history-comparison"></div>
+ <div id="savedExamsList" class="saved-exams-list" aria-live="polite"></div>
+</section>
 <section id="exam" class="hidden">
 <div class="panel"><div class="examtop"><div><strong id="examTitle">Examination</strong><div class="note" id="examMeta"></div></div><div class="actions" style="margin-top:0"><button id="backToSetup" class="btn secondary">Back to setup</button><span class="status">EXAM IN PROGRESS</span></div></div>
 <div class="exam-timer-dock"><div class="timer" id="timer">02:00:00</div><div class="progress"><div id="progressBar"></div></div></div>
@@ -1312,7 +1323,8 @@ html.windows-desktop input:disabled {
 <section id="answerCheckup" class="answer-checkup" aria-label="Answer sheet and check-up">
  <h3>Answer Sheet · Check-up</h3>
  <p class="note">Your saved choices are original answers. Mark each one after checking your trusted answer source.</p>
- <div id="checkupSummary" class="checkup-summary" aria-live="polite">Correct: 0 · Wrong: 0 · Unchecked: 0 · Score: 0%</div>
+ <button id="showCheckupScore" class="btn gold" type="button" style="width:100%;margin:10px 0">SHOW SCORE</button>
+  <div id="checkupSummary" class="checkup-summary" aria-live="polite">Correct: 0 · Wrong: 0 · Unchecked: 0 · Score: 0%</div>
  <div id="checkupList" class="checkup-list"></div>
 </section>
 </section>
@@ -1324,8 +1336,19 @@ const $=id=>document.getElementById(id);
 const DB_NAME='paper-master-db',STORE='papers';
 let db,dbReady,files=[],state=null,timerHandle=null,currentPaperIndex=0,paperObjectUrl=null,pdfDoc=null,pdfPage=1,pdfScale=1.25,pdfRenderTask=null,pdfLoadToken=0,pdfjsLib=null,pdfLibraryLoading=null,pdfPageObserver=null;
 const APP_HISTORY_KEY='examAppRoute';
-const SCREEN_IDS=['home','setup','exam','results','answerSheetScreen'];
+const SCREEN_IDS=['home','setup','savedExamsScreen','exam','results','answerSheetScreen'];
 let currentScreen='home';
+const EXAM_HISTORY_KEY='examAppSavedExamsV1';
+let historyViewingRecord=null,answerSheetReturnScreen='results',showCheckupScore=false;
+function readExamHistory(){try{const v=JSON.parse(localStorage.getItem(EXAM_HISTORY_KEY)||'[]');return Array.isArray(v)?v:[]}catch(e){return[]}}
+function writeExamHistory(list){localStorage.setItem(EXAM_HISTORY_KEY,JSON.stringify(list))}
+function examStats(record){let right=0,wrong=0,unchecked=0;for(let q=1;q<=Number(record.count||0);q++){const m=record.checks&&record.checks[q];if(m==='right')right++;else if(m==='wrong')wrong++;else unchecked++;}const total=Number(record.count||0);return{right,wrong,unchecked,total,percent:total?Math.round(right/total*100):0}}
+function archiveCurrentExam(){if(!state||!state.submitted)return;try{const id=state.historyId||(state.historyId='exam-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,8));const list=readExamHistory();const record={id,name:String(state.name||'Untitled examination'),date:state.startedAt||new Date().toISOString(),updatedAt:new Date().toISOString(),count:Number(state.count||0),duration:Number(state.duration||0),answers:{...(state.answers||{})},checks:{...(state.checks||{})},manualScore:state.manualScore??null,manualOutOf:state.manualOutOf??null,submitted:true};const i=list.findIndex(x=>x.id===id);if(i>=0)list[i]=record;else list.unshift(record);writeExamHistory(list)}catch(error){console.error('Could not archive this examination:',error);alert('This examination is still saved, but history could not be updated. Check available browser storage.')}}
+function updateHistoryRecord(record){const list=readExamHistory(),i=list.findIndex(x=>x.id===record.id);if(i>=0){list[i]={...list[i],checks:{...(record.checks||{})},updatedAt:new Date().toISOString()};writeExamHistory(list)}}
+function renderSavedExams(){const list=readExamHistory();const host=$('savedExamsList'),compare=$('historyComparison');if(!list.length){compare.innerHTML='<div class="history-empty">No completed examinations have been saved yet. Your next submitted examination will appear here.</div>';host.innerHTML='';return;}const rows=list.map((r,i)=>({r,i,s:examStats(r)}));const best=[...rows].sort((a,b)=>b.s.percent-a.s.percent)[0];const latest=rows[0];compare.innerHTML='<div class="history-stat"><span>Attempts</span><strong>'+rows.length+'</strong></div><div class="history-stat"><span>Latest score</span><strong>'+latest.s.percent+'%</strong></div><div class="history-stat"><span>Best score</span><strong>'+best.s.percent+'%</strong></div>';host.innerHTML=rows.map(({r,i,s})=>'<article class="history-row"><div class="history-row-top"><div class="history-name">'+escapeHistoryText(r.name)+'</div><span class="history-index">Attempt '+(rows.length-i)+'</span></div><div class="history-date">'+new Date(r.date).toLocaleString()+' · '+s.total+' questions</div><div class="history-metrics"><span class="metric-correct">✓ '+s.right+'</span><span class="metric-wrong">✕ '+s.wrong+'</span><span>○ '+s.unchecked+' unchecked</span><strong>'+s.percent+'%</strong></div><div class="history-track"><span style="width:'+s.percent+'%"></span></div><button class="btn secondary history-open" type="button" data-open-history="'+escapeHistoryText(r.id)+'">Open answer sheet</button></article>').join('')}
+function escapeHistoryText(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function openHistoryRecord(id){const r=readExamHistory().find(x=>x.id===id);if(!r)return;historyViewingRecord=r;answerSheetReturnScreen='savedExamsScreen';showCheckupScore=false;renderAnswerCheckup(r);navigateTo('answerSheetScreen')}
+
 let pdfFocusActive=false;
 function openDB(){return new Promise((resolve,reject)=>{const req=indexedDB.open(DB_NAME,1);req.onupgradeneeded=()=>{if(!req.result.objectStoreNames.contains(STORE))req.result.createObjectStore(STORE)};req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error)})}
 function dbPut(key,value){return new Promise((resolve,reject)=>{const tx=db.transaction(STORE,'readwrite');tx.objectStore(STORE).put(value,key);tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error)})}
@@ -1375,21 +1398,18 @@ function renderResults(summary='Your previous examination was restored.'){
  $('resultSummary').textContent=summary;
  if(!state.checks||typeof state.checks!=='object'||Array.isArray(state.checks))state.checks={};
  renderAnswerCheckup();
+ archiveCurrentExam();
 }
-function renderAnswerCheckup(){
- if(!state)return;
- if(!state.checks||typeof state.checks!=='object'||Array.isArray(state.checks))state.checks={};
- let right=0,wrong=0,unchecked=0;
- const rows=[];
- for(let q=1;q<=state.count;q++){
-  const answer=state.answers&&state.answers[q]?String(state.answers[q]):'Unanswered';
-  const mark=state.checks[q];
-  if(mark==='right')right++;else if(mark==='wrong')wrong++;else unchecked++;
-  rows.push(`<div class="checkup-row"><div><div class="checkup-question">Question ${q}</div><div class="checkup-answer">Your original answer: ${answer}</div></div><div class="checkup-actions"><button type="button" class="right-mark" data-check-question="${q}" data-check-mark="right" aria-pressed="${mark==='right'?'true':'false'}">✓ RIGHT</button><button type="button" class="wrong-mark" data-check-question="${q}" data-check-mark="wrong" aria-pressed="${mark==='wrong'?'true':'false'}">✕ WRONG</button></div></div>`);
- }
- const percent=state.count?Math.round(right/state.count*100):0;
- $('checkupSummary').textContent=`Correct: ${right}/${state.count} · Wrong: ${wrong} · Unchecked: ${unchecked} · Score: ${percent}%`;
+function renderAnswerCheckup(record=historyViewingRecord||state){
+ if(!record)return;
+ if(!record.checks||typeof record.checks!=='object'||Array.isArray(record.checks))record.checks={};
+ let right=0,wrong=0,unchecked=0;const rows=[];
+ for(let q=1;q<=Number(record.count||0);q++){const answer=record.answers&&record.answers[q]?String(record.answers[q]):'Unanswered';const mark=record.checks[q];if(mark==='right')right++;else if(mark==='wrong')wrong++;else unchecked++;rows.push('<div class="checkup-row"><div class="checkup-qnum">Q'+q+'</div><div class="checkup-answer">'+escapeHistoryText(answer)+'</div><div class="checkup-actions"><button type="button" class="right-mark" data-check-question="'+q+'" data-check-mark="right" aria-label="Question '+q+' right" aria-pressed="'+(mark==='right')+'">✓</button><button type="button" class="wrong-mark" data-check-question="'+q+'" data-check-mark="wrong" aria-label="Question '+q+' wrong" aria-pressed="'+(mark==='wrong')+'">✕</button></div></div>')}
+ const total=Number(record.count||0),percent=total?Math.round(right/total*100):0;
  $('checkupList').innerHTML=rows.join('');
+ const summary=$('checkupSummary');summary.innerHTML='<div class="score-grid"><span><b>'+right+'</b><small>RIGHT</small></span><span><b>'+wrong+'</b><small>WRONG</small></span><span><b>'+unchecked+'</b><small>UNCHECKED</small></span><span><b>'+percent+'%</b><small>SCORE</small></span></div>';summary.classList.toggle('hidden',!showCheckupScore);
+ const title=document.querySelector('#answerSheetScreen .examtop h2');if(title)title.textContent=historyViewingRecord?'Saved answer sheet · '+(record.name||'Examination'):'Answer Sheet · Check-up';
+ const back=$('backFromAnswerSheet');if(back)back.textContent=answerSheetReturnScreen==='savedExamsScreen'?'Back to history':'Back to results';
 }
 function handlePopState(event){
  if(pdfFocusActive){
@@ -2029,6 +2049,7 @@ function expire(){
  state.submitted=true;
  state.paused=false;
  state.remainingMs=0;
+ archiveCurrentExam();
  saveState();
  clearInterval(timerHandle);
  timerHandle=null;
@@ -2079,6 +2100,10 @@ function startTimer(){
 }
 
 $('individualMode').onclick=()=>navigateTo('setup');
+$('openSavedExams').onclick=()=>{renderSavedExams();navigateTo('savedExamsScreen')};
+$('backFromSavedExams').onclick=()=>navigateTo('setup');
+$('savedExamsList').addEventListener('click',event=>{const b=event.target.closest('[data-open-history]');if(b)openHistoryRecord(b.dataset.openHistory)});
+$('showCheckupScore').onclick=()=>{showCheckupScore=true;renderAnswerCheckup()};
 const groupHostParams = new URLSearchParams(location.search);
 if (groupHostParams.get('groupHost') === 'enable') {
   try { localStorage.setItem('examGroupDeviceRole', 'host'); } catch(e) {}
@@ -2090,8 +2115,8 @@ $('resumeExam').onclick=()=>{if(!state)return;if(state.submitted){renderResults(
 $('returnExam').onclick=()=>{if(!state)return;if(state.submitted){renderResults();navigateTo('results')}else{navigateTo('exam');render();renderPaper();if(!timerHandle)startTimer()}};
 $('backToSetup').onclick=()=>history.back();
 $('resultsHome').onclick=()=>navigateTo('home',{replace:true});
-$('openAnswerSheet').onclick=()=>{if(state&&state.submitted){renderAnswerCheckup();navigateTo('answerSheetScreen')}};
-$('backFromAnswerSheet').onclick=()=>navigateTo('results');
+$('openAnswerSheet').onclick=()=>{if(!state||!state.submitted)return;historyViewingRecord=null;answerSheetReturnScreen='results';showCheckupScore=false;renderAnswerCheckup(state);navigateTo('answerSheetScreen')};
+$('backFromAnswerSheet').onclick=()=>{historyViewingRecord=null;showCheckupScore=false;navigateTo(answerSheetReturnScreen)};
 $('paperFiles').addEventListener('change',e=>{files=Array.from(e.target.files||[]);$('fileList').textContent=files.length?files.map(f=>`${f.name} (${(f.size/1024/1024).toFixed(1)} MB)`).join(' · '):'No paper selected yet.'});
 $('startBtn').onclick=async()=>{
  const count=Number($('questionCount').value),duration=Number($('duration').value);
@@ -2100,7 +2125,7 @@ $('startBtn').onclick=async()=>{
  if(!Number.isInteger(count)||count<1||count>300||!Number.isFinite(duration)||duration<1||duration>600){alert('Enter a valid question count and duration.');return}
  try{await dbReady;for(let i=0;i<files.length;i++)await dbPut('file-'+i,{blob:files[i],name:files[i].name,type:files[i].type})}
  catch(e){alert('The paper could not be saved on this device. Try a smaller file or check available storage.');return}
- currentPaperIndex=0;state={name:$('examName').value.trim()||'My examination',count,duration,fileCount:files.length,answers:{},checks:{},current:1,deadline:Date.now()+duration*60000,remainingMs:duration*60000,paused:false,submitted:false};
+ currentPaperIndex=0;state={historyId:'exam-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,8),startedAt:new Date().toISOString(),name:$('examName').value.trim()||'My examination',count,duration,fileCount:files.length,answers:{},checks:{},current:1,deadline:Date.now()+duration*60000,remainingMs:duration*60000,paused:false,submitted:false};
  saveState();$('expiredAlert').classList.add('hidden');navigateTo('exam');render();await renderPaper();startTimer();
 };
 $('paperPrev').onclick=()=>{if(currentPaperIndex>0){currentPaperIndex--;renderPaper()}};
@@ -2131,17 +2156,7 @@ $('clearBtn').onclick=()=>{
  saveState();
  render();
 };
-$('checkupList').addEventListener('click',event=>{
- const button=event.target.closest('button[data-check-question][data-check-mark]');
- if(!button||!state||!state.submitted)return;
- const q=Number(button.dataset.checkQuestion),mark=button.dataset.checkMark;
- if(!Number.isInteger(q)||q<1||q>state.count||!['right','wrong'].includes(mark))return;
- if(!state.checks||typeof state.checks!=='object'||Array.isArray(state.checks))state.checks={};
- if(state.checks[q]===mark)delete state.checks[q];
- else state.checks[q]=mark;
- saveState();
- renderAnswerCheckup();
-});
+$('checkupList').addEventListener('click',event=>{const button=event.target.closest('button[data-check-question][data-check-mark]');const record=historyViewingRecord||state;if(!button||!record||!record.submitted)return;const q=Number(button.dataset.checkQuestion),mark=button.dataset.checkMark;if(!Number.isInteger(q)||q<1||q>record.count||!['right','wrong'].includes(mark))return;if(!record.checks||typeof record.checks!=='object'||Array.isArray(record.checks))record.checks={};if(record.checks[q]===mark)delete record.checks[q];else record.checks[q]=mark;if(historyViewingRecord){updateHistoryRecord(record);renderSavedExams()}else{saveState();archiveCurrentExam()}renderAnswerCheckup(record)});
 $('finishBtn').onclick=async()=>{
  // Confirm while EXAM is still the active tab.
  if(!state.submitted&&!confirm('Finish this examination now?'))return;
@@ -2151,6 +2166,7 @@ $('finishBtn').onclick=async()=>{
  const reservedTab=desktop?window.open('about:blank','_blank'):null;
 
  state.submitted=true;state.paused=false;state.remainingMs=0;
+ archiveCurrentExam();
  saveState();clearInterval(timerHandle);timerHandle=null;
  renderResults('Your answer list is ready to share. You can record your score after checking it separately.');
  navigateTo('results');
@@ -2163,7 +2179,7 @@ $('shareExpired').onclick=async()=>{
  await prepareShare(reservedTab);
 };
 $('shareAgain').onclick=prepareShare;
-$('saveScore').onclick=()=>{const score=$('score').value,outof=$('scoreOutOf').value;if(score===''||outof===''||Number(outof)<=0||Number(score)<0||Number(score)>Number(outof)){alert('Enter a valid score and total.');return}localStorage.setItem('paperMasterLastScore',`${score}/${outof}`);$('scoreSaved').textContent=`Saved score: ${score} / ${outof}`};
+$('saveScore').onclick=()=>{const score=$('score').value,outof=$('scoreOutOf').value;if(score===''||outof===''||Number(outof)<=0||Number(score)<0||Number(score)>Number(outof)){alert('Enter a valid score and total.');return}state.manualScore=Number(score);state.manualOutOf=Number(outof);saveState();archiveCurrentExam();localStorage.setItem('paperMasterLastScore',`${score}/${outof}`);$('scoreSaved').textContent=`Saved score: ${score} / ${outof}`};
 $('newExam').onclick=()=>{if(!confirm('Start a new examination? The current attempt will be replaced.'))return;clearInterval(timerHandle);timerHandle=null;localStorage.removeItem('paperMasterState');state=null;files=[];currentPaperIndex=0;$('paperFiles').value='';$('fileList').textContent='No paper selected yet.';navigateTo('home',{replace:true})};
 initializeNavigation('home');
 dbReady=openDB().then(opened=>{db=opened;return opened});
