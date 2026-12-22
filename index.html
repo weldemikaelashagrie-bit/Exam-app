@@ -1270,6 +1270,27 @@ html.windows-desktop input:disabled {
 .dashboard-action small{font-size:.76rem;color:var(--muted);line-height:1.4;font-weight:400}
 .dashboard-arrow{font-size:25px;color:#7165a8;text-align:center}
 @media(min-width:700px){.dashboard-list{grid-template-columns:1fr 1fr}.dashboard-action{min-height:92px}}
+
+#historyComparison{display:none!important}
+.history-row{padding:0;overflow:hidden}
+.history-name-button{width:100%;min-height:54px;padding:13px 15px;border:0;background:#fff;color:#20264d;display:flex;align-items:center;justify-content:space-between;gap:12px;text-align:left;font:inherit;font-weight:850;cursor:pointer}
+.history-name-button:active,.history-name-button:focus-visible{background:#e3f3ff;outline:2px solid #83c9ed;outline-offset:-2px}
+.history-name-button>span:first-child{overflow-wrap:anywhere}
+.history-chevron{font-size:22px;color:#17618d;transition:transform .15s ease}
+.history-name-button[aria-expanded="true"] .history-chevron{transform:rotate(180deg)}
+.history-details{padding:0 14px 14px;border-top:1px solid #e8edf5}
+.history-details[hidden]{display:none!important}
+</style>
+<style id="global-button-tap-feedback">
+button:not(:disabled):active,
+input[type="button"]:not(:disabled):active,
+input[type="submit"]:not(:disabled):active,
+input[type="reset"]:not(:disabled):active,
+[role="button"]:not([aria-disabled="true"]):active,
+.btn:not(:disabled):active,
+.button:not(:disabled):active {
+  box-shadow: inset 0 0 0 999px rgba(211,238,255,.38) !important;
+}
 </style>
 </head>
 <body>
@@ -1405,7 +1426,31 @@ function writeExamHistory(list){localStorage.setItem(EXAM_HISTORY_KEY,JSON.strin
 function examStats(record){let right=0,wrong=0,unchecked=0;for(let q=1;q<=Number(record.count||0);q++){const m=record.checks&&record.checks[q];if(m==='right')right++;else if(m==='wrong')wrong++;else unchecked++;}const total=Number(record.count||0);return{right,wrong,unchecked,total,percent:total?Math.round(right/total*100):0}}
 function archiveCurrentExam(){if(!state||!state.submitted)return;try{const id=state.historyId||(state.historyId='exam-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,8));const list=readExamHistory();const record={id,name:String(state.name||'Untitled examination'),date:state.startedAt||new Date().toISOString(),updatedAt:new Date().toISOString(),count:Number(state.count||0),duration:Number(state.duration||0),answers:{...(state.answers||{})},checks:{...(state.checks||{})},manualScore:state.manualScore??null,manualOutOf:state.manualOutOf??null,submitted:true};const i=list.findIndex(x=>x.id===id);if(i>=0)list[i]=record;else list.unshift(record);writeExamHistory(list)}catch(error){console.error('Could not archive this examination:',error);alert('This examination is still saved, but history could not be updated. Check available browser storage.')}}
 function updateHistoryRecord(record){const list=readExamHistory(),i=list.findIndex(x=>x.id===record.id);if(i>=0){list[i]={...list[i],checks:{...(record.checks||{})},updatedAt:new Date().toISOString()};writeExamHistory(list)}}
-function renderSavedExams(){const list=readExamHistory();const host=$('savedExamsList'),compare=$('historyComparison');if(!list.length){compare.innerHTML='<div class="history-empty">No completed examinations have been saved yet. Your next submitted examination will appear here.</div>';host.innerHTML='';return;}const rows=list.map((r,i)=>({r,i,s:examStats(r)}));const best=[...rows].sort((a,b)=>b.s.percent-a.s.percent)[0];const latest=rows[0];compare.innerHTML='<div class="history-stat"><span>Attempts</span><strong>'+rows.length+'</strong></div><div class="history-stat"><span>Latest score</span><strong>'+latest.s.percent+'%</strong></div><div class="history-stat"><span>Best score</span><strong>'+best.s.percent+'%</strong></div>';host.innerHTML=rows.map(({r,i,s})=>'<article class="history-row"><div class="history-row-top"><div class="history-name">'+escapeHistoryText(r.name)+'</div><span class="history-index">Attempt '+(rows.length-i)+'</span></div><div class="history-date">'+new Date(r.date).toLocaleString()+' · '+s.total+' questions</div><div class="history-metrics"><span class="metric-correct">✓ '+s.right+'</span><span class="metric-wrong">✕ '+s.wrong+'</span><span>○ '+s.unchecked+' unchecked</span><strong>'+s.percent+'%</strong></div><div class="history-track"><span style="width:'+s.percent+'%"></span></div><button class="btn secondary history-open" type="button" data-open-history="'+escapeHistoryText(r.id)+'">Open answer sheet</button></article>').join('')}
+function renderSavedExams(){
+ const list=readExamHistory();
+ const host=$('savedExamsList');
+ const compare=$('historyComparison');
+ compare.innerHTML='';
+ if(!list.length){
+  host.innerHTML='<div class="history-empty">No completed examinations have been saved yet. Your next submitted examination will appear here.</div>';
+  return;
+ }
+ const rows=list.map((r,i)=>({r,i,s:examStats(r)}));
+ host.innerHTML=rows.map(({r,i,s})=>{
+  const detailsId='history-details-'+i;
+  return '<article class="history-row">'+
+   '<button class="history-name-button" type="button" data-toggle-history="'+escapeHistoryText(r.id)+'" aria-expanded="false" aria-controls="'+detailsId+'">'+
+    '<span>'+escapeHistoryText(r.name)+'</span><span class="history-chevron" aria-hidden="true">⌄</span>'+
+   '</button>'+
+   '<div class="history-details" id="'+detailsId+'" hidden>'+
+    '<div class="history-date">Attempt '+(rows.length-i)+' · '+new Date(r.date).toLocaleString()+' · '+s.total+' questions</div>'+
+    '<div class="history-metrics"><span class="metric-correct">✓ '+s.right+'</span><span class="metric-wrong">✕ '+s.wrong+'</span><span>○ '+s.unchecked+' unchecked</span><strong>'+s.percent+'%</strong></div>'+
+    '<div class="history-track"><span style="width:'+s.percent+'%"></span></div>'+
+    '<button class="btn secondary history-open" type="button" data-open-history="'+escapeHistoryText(r.id)+'">Open answer sheet</button>'+
+   '</div>'+
+  '</article>';
+ }).join('');
+}
 function escapeHistoryText(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function openHistoryRecord(id){const r=readExamHistory().find(x=>x.id===id);if(!r)return;historyViewingRecord=r;answerSheetReturnScreen='savedExamsScreen';showCheckupScore=false;showCheckupList=true;renderAnswerCheckup(r);navigateTo('answerSheetScreen')}
 
@@ -2210,7 +2255,17 @@ $('dashboardResults').onclick=()=>{historyReturnScreen='individualDashboard';ren
 $('dashboardAnswerSheet').onclick=()=>{if(!state?.submitted)return;historyViewingRecord=null;answerSheetReturnScreen='results';showCheckupScore=false;showCheckupList=true;renderAnswerCheckup(state);navigateTo('answerSheetScreen')};
 $('openSavedExams').onclick=()=>{historyReturnScreen='setup';renderSavedExams();navigateTo('savedExamsScreen')};
 $('backFromSavedExams').onclick=()=>navigateTo(historyReturnScreen);
-$('savedExamsList').addEventListener('click',event=>{const b=event.target.closest('[data-open-history]');if(b)openHistoryRecord(b.dataset.openHistory)});
+$('savedExamsList').addEventListener('click',event=>{
+ const open=event.target.closest('[data-open-history]');
+ if(open){openHistoryRecord(open.dataset.openHistory);return;}
+ const toggle=event.target.closest('[data-toggle-history]');
+ if(toggle){
+  const expanded=toggle.getAttribute('aria-expanded')==='true';
+  toggle.setAttribute('aria-expanded',String(!expanded));
+  const details=$(toggle.getAttribute('aria-controls'));
+  if(details)details.hidden=expanded;
+ }
+});
 $('showCheckupScore').onclick=()=>{showCheckupScore=true;showCheckupList=false;renderAnswerCheckup()};
 $('toggleCheckupList').onclick=()=>{if(!showCheckupScore)return;showCheckupList=!showCheckupList;renderAnswerCheckup()};
 const groupHostParams = new URLSearchParams(location.search);
