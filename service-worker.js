@@ -1,5 +1,5 @@
 // Bump for every deployment that changes the offline app shell or its assets.
-const CACHE_VERSION = 'v9';
+const CACHE_VERSION = 'v10';
 const CACHE_NAME = `exam-app-shell-${CACHE_VERSION}`;
 const CORE_ASSETS = [
   './',

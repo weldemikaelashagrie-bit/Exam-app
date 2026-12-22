@@ -2279,6 +2279,109 @@ if (groupHostParams.get('groupHost') === 'enable') {
   history.replaceState(history.state, '', location.pathname + location.hash);
 }
 // Group Competition uses the direct link on its card.
+/* TEMP_GROUP_DIAG_V10 - remove after capturing runtime click data */
+(function installGroupDiag() {
+  const card = $('groupMode');
+  if (!card) return;
+  let panel = null;
+  let lastCapture = null;
+  function buildPanel() {
+    if (panel) return panel;
+    panel = document.createElement('div');
+    panel.id = 'groupDiagPanel';
+    panel.style.cssText = 'margin:12px 0;padding:12px;border:2px solid #b45309;border-radius:12px;background:#fffbeb;color:#1f2937;font:12px/1.4 monospace;white-space:pre-wrap;overflow-wrap:anywhere;';
+    const title = document.createElement('div');
+    title.style.cssText = 'font-weight:700;margin-bottom:6px;color:#92400e;';
+    title.textContent = 'TEMP GROUP DIAGNOSTIC (v10)';
+    const pre = document.createElement('pre');
+    pre.id = 'groupDiagText';
+    pre.style.cssText = 'margin:0 0 8px;white-space:pre-wrap;overflow-wrap:anywhere;';
+    const row = document.createElement('div');
+    row.style.cssText = 'display:flex;gap:8px;flex-wrap:wrap;align-items:center;';
+    const go = document.createElement('a');
+    go.id = 'groupDiagGo';
+    go.href = card.getAttribute('href') || 'http://127.0.0.1:3000/host';
+    go.textContent = 'Continue to Host';
+    go.style.cssText = 'display:inline-block;padding:8px 12px;border-radius:8px;background:#2563eb;color:#fff;text-decoration:none;font:700 13px system-ui,sans-serif;';
+    const copy = document.createElement('button');
+    copy.type = 'button';
+    copy.textContent = 'Copy diagnostic';
+    copy.style.cssText = 'padding:8px 12px;border:0;border-radius:8px;background:#374151;color:#fff;font:700 13px system-ui,sans-serif;';
+    copy.onclick = async () => {
+      const text = pre.textContent || '';
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) { await navigator.clipboard.writeText(text); copy.textContent = 'Copied'; return; }
+      } catch (_) {}
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = text; ta.style.cssText = 'position:fixed;left:-9999px';
+        document.body.appendChild(ta); ta.select();
+        document.execCommand('copy'); document.body.removeChild(ta);
+        copy.textContent = 'Copied';
+      } catch (_) { copy.textContent = 'Select text manually'; }
+    };
+    const clearNote = document.createElement('button');
+    clearNote.type = 'button';
+    clearNote.textContent = 'Hide';
+    clearNote.style.cssText = 'padding:8px 12px;border:0;border-radius:8px;background:#e5e7eb;color:#111827;font:600 13px system-ui,sans-serif;';
+    clearNote.onclick = () => { panel.remove(); panel = null; };
+    row.append(go, copy, clearNote);
+    panel.append(title, pre, row);
+    const home = $('home');
+    if (home) home.insertBefore(panel, home.firstChild);
+    else document.body.insertBefore(panel, document.body.firstChild);
+    return panel;
+  }
+  async function collectSnapshot(phase, ev) {
+    let cacheNames = [];
+    try { if (window.caches && caches.keys) cacheNames = await caches.keys(); } catch (e) { cacheNames = ['err:' + e.message]; }
+    const standalone = !!(window.matchMedia && window.matchMedia('(display-mode: standalone)').matches);
+    const ua = String(navigator.userAgent || '');
+    const data = {
+      build: 'v10-diag',
+      phase,
+      time: new Date().toISOString(),
+      origin: location.origin,
+      pageUrl: location.href,
+      rawHrefAttr: card.getAttribute('href'),
+      resolvedHref: card.href,
+      standalone,
+      iosStandalone: !!navigator.standalone,
+      isAndroidWebView: /; wv\)|Version\/\d+\.\d+.*Chrome/i.test(ua),
+      chromeMatch: (ua.match(/Chrome\/[\d.]+/) || ['none'])[0],
+      swSupported: 'serviceWorker' in navigator,
+      swController: (navigator.serviceWorker && navigator.serviceWorker.controller) ? navigator.serviceWorker.controller.scriptURL : 'none',
+      cacheNames,
+      event: ev ? {
+        type: ev.type,
+        trusted: ev.isTrusted,
+        targetTag: ev.target && ev.target.tagName,
+        targetId: ev.target && ev.target.id,
+        defaultPreventedBeforeDiag: ev.defaultPrevented,
+        captureSawEvent: !!(lastCapture && lastCapture.time),
+        captureDefaultPrevented: lastCapture ? lastCapture.defaultPrevented : null
+      } : null
+    };
+    const text = JSON.stringify(data, null, 2);
+    console.log('[GROUP_DIAG]', text);
+    try { localStorage.setItem('__groupDiagLast', text); } catch (_) {}
+    const p = buildPanel();
+    const pre = p.querySelector('#groupDiagText');
+    if (pre) pre.textContent = text;
+    const go = p.querySelector('#groupDiagGo');
+    if (go) go.href = card.href;
+  }
+  document.addEventListener('click', (ev) => {
+    const hit = ev.target && ev.target.closest ? ev.target.closest('#groupMode') : null;
+    if (!hit) return;
+    lastCapture = { time: Date.now(), defaultPrevented: ev.defaultPrevented };
+  }, true);
+  card.addEventListener('click', (ev) => {
+    collectSnapshot('card-click-bubble', ev);
+    ev.preventDefault(); // TEMP diagnostic pause so Android user can read/copy the snapshot before tapping Continue to Host
+  }, false);
+  collectSnapshot('page-load', null);
+})();
 $('backHome').textContent='Back to Individual menu';
 $('backHome').onclick=()=>navigateTo('individualDashboard');
 $('resumeExam').onclick=()=>{if(!state)return;if(state.submitted){renderResults();navigateTo('results')}else{navigateTo('exam');render();renderPaper();if(!timerHandle)startTimer()}};
