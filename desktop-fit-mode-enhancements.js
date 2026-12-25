@@ -23,15 +23,15 @@
       display:flex!important;
       flex-direction:column!important;
       justify-content:center!important;
-      gap:3px!important;
-      min-width:138px!important;
-      padding:5px 12px!important;
+      gap:5px!important;
+      min-width:170px!important;
+      padding:8px 14px!important;
       border:1px solid #60a5fa!important;
       border-radius:10px!important;
       background:linear-gradient(135deg,#0754c7,#123a91)!important;
       color:white!important;
       box-shadow:0 4px 16px #003b9c55!important;
-      font:800 16px/1.2 system-ui,sans-serif!important;
+      font:800 20px/1.2 system-ui,sans-serif!important;
       font-variant-numeric:tabular-nums!important;
       pointer-events:none!important;
     }
@@ -39,12 +39,13 @@
     #desktopQuestionBadge .dq-row {
       display:flex;
       align-items:center;
-      gap:10px;
+      gap:12px;
       white-space:nowrap;
     }
 
     #desktopQuestionBadge .dq-number {
-      min-width:27px;
+      min-width:34px;
+      font-size:21px;
       color:white;
     }
 
@@ -56,7 +57,7 @@
 
     #desktopQuestionBadge .dq-row.previous {
       opacity:.78;
-      font-size:14px;
+      font-size:18px;
     }
 
     body.pdf-focus #desktopQuestionToggle {
@@ -96,7 +97,7 @@
 
     body.pdf-focus #exam>.panel:nth-child(3) {
       top:46px!important;
-      bottom:86px!important;
+      bottom:142px!important;
     }
 
     body.pdf-focus #exam>.panel:nth-child(4) {
@@ -104,9 +105,9 @@
       z-index:80!important;
       left:0!important;
       right:0!important;
-      bottom:0!important;
-      height:86px!important;
-      min-height:86px!important;
+      bottom:42px!important;
+      height:100px!important;
+      min-height:100px!important;
       box-sizing:border-box!important;
       padding:8px!important;
       overflow:visible!important;
@@ -128,7 +129,7 @@
       align-items:center!important;
       justify-content:center!important;
       flex-wrap:nowrap!important;
-      gap:9px!important;
+      gap:12px!important;
       width:auto!important;
       max-width:500px!important;
       margin:0!important;
@@ -141,12 +142,13 @@
     }
 
     body.pdf-focus #exam #choices .choice {
-      flex:1 1 0!important;
-      width:auto!important;
-      max-width:88px!important;
-      min-width:42px!important;
-      height:52px!important;
-      min-height:52px!important;
+      flex:0 0 68px!important;
+      width:68px!important;
+      max-width:68px!important;
+      min-width:68px!important;
+      height:68px!important;
+      min-height:68px!important;
+      box-sizing:border-box!important;
       padding:4px!important;
       margin:0!important;
       border:2px solid #4c82ce!important;
@@ -179,7 +181,7 @@
     body.pdf-focus #exam #prevBtn,
     body.pdf-focus #exam #nextBtn {
       position:absolute!important;
-      top:15px!important;
+      top:24px!important;
       width:94px!important;
       height:52px!important;
       min-height:52px!important;
