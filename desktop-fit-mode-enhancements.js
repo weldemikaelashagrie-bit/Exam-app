@@ -136,9 +136,25 @@
       padding:0!important;
     }
 
-    body.pdf-focus #exam #choices #choiceQuestionNumber,
-    body.pdf-focus #exam #choices #flagQuestion {
+    body.pdf-focus #exam #choices #choiceQuestionNumber {
       display:none!important;
+    }
+
+    body.pdf-focus #exam #choices #flagQuestion {
+      display:flex!important;
+      flex:0 0 40px!important;
+      width:40px!important;
+      min-width:40px!important;
+      height:40px!important;
+      min-height:40px!important;
+      padding:0!important;
+      margin:0 4px 0 0!important;
+      align-items:center!important;
+      justify-content:center!important;
+      font-size:22px!important;
+      line-height:1!important;
+      position:relative!important;
+      z-index:2!important;
     }
 
     body.pdf-focus #exam #choices .choice {
